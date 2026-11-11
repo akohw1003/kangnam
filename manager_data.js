@@ -194,7 +194,7 @@ const MANAGER_DATA = {
     "19042": { branch: "송파점", name: "윤태웅", birth: "891112" },
     "19308": { branch: "송파점", name: "김선진", birth: "920327" },
     "19121": { branch: "송파점", name: "천대현", birth: "890224" },
-    "51997": { branch: "송파점", name: "김민지", birth: "940527" },
+    "51997": { branch: "반포점", name: "김민지", birth: "940527" },
     "18492": { branch: "송파점", name: "박동수", birth: "940421" },
     "14043": { branch: "송파점", name: "노광용", birth: "811113" },
     "12442": { branch: "송파점", name: "김병선", birth: "820329" },
