@@ -253,7 +253,7 @@
                     <div class="card-toggle-wrap">
                         <input type="checkbox" id="useCard" onchange="calculateAll()">
                         <label for="useCard">할인액 적용</label>
-                        <input type="text" id="cardAmount" class="card-input" value="17,000" oninput="formatCardInput(this)"> 원
+                        <input type="text" id="cardAmount" class="card-input" value="16,000" oninput="formatCardInput(this)"> 원
                     </div>
                 </div>
             </div>
@@ -332,7 +332,7 @@
         document.querySelectorAll('.product-btn, .account-btn').forEach(btn => btn.classList.remove('active'));
         
         document.getElementById('useCard').checked = false;
-        document.getElementById('cardAmount').value = '17,000';
+        document.getElementById('cardAmount').value = '16,000';
         
         document.querySelectorAll('.reveal-cell').forEach(cell => {
             cell.classList.remove('revealed', 'has-value');
