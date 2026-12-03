@@ -534,7 +534,7 @@ function setCombineMode(mode) {
 ========================================= */
 const data1 = {
   cards:[
-    {id:"shinhan",name:"[신한] 더구독 케어",months:72,fee:25000,tiers:[{min:300000,discount:17000},{min:700000,discount:27000},{min:1300000,discount:30000}]},
+    {id:"shinhan",name:"[신한] 더구독 케어",months:72,fee:25000,tiers:[{min:300000,discount:16000},{min:700000,discount:28000},{min:1300000,discount:30000}]},
     {id:"woori_p",name:"[우리] LG전자 Platinum",months:72,fee:25000,tiers:[{min:1000000,discount:35000},{min:1500000,discount:39000},{min:2000000,discount:42000}]},
     // ★ [우리] LG전자 프로모션 금액 업데이트 완료 (1.6만 / 2.1만 / 2.2만) ★
     {id:"woori",name:"[우리] LG전자",months:72,fee:15000,tiers:[{min:300000,discount:16000},{min:700000,discount:21000},{min:1200000,discount:22000}]},
@@ -696,7 +696,7 @@ allCombos.sort((a, b) => {
 
 const budgetTabs = [{id: 4, label: "30만원 이상"}, {id: 3, label: "20만~30만원"}, {id: 2, label: "10만~20만원"}, {id: 1, label: "10만원 미만"}];
 const state2 = { budgetTab: null, comboId: '', cardDiscount: null, combineMode: 'both', productFilter: 'p72' };
-const cardDiscounts2 = [0, 17000, 27000, 30000];
+const cardDiscounts2 = [0, 16000, 28000, 30000];
 const productFilters = [{id:'p72', label:'교원 72'}, {id:'p84_prepay', label:'선납 교원 84'}, {id:'p130', label:'교원 130'}, {id:'p144', label:'교원 144'}, {id:'p216', label:'교원 216'}];
 
 function renderBudgetGrid2() {
@@ -707,7 +707,7 @@ function renderBudgetGrid2() {
 function renderDiscountRow2(){
     const grid = document.getElementById("discountRow2"); if(!grid) return;
     grid.innerHTML = cardDiscounts2.map(v=>{
-      let label = v === 0 ? "선택 안 함<br><span style='font-size:11px; font-weight:normal;'>(기존 신한)</span>" : v === 17000 ? "30만 이상<br><span style='font-size:14px;'>1.7만</span>" : v === 27000 ? "70만 이상<br><span style='font-size:14px;'>2.7만</span>" : "130만 이상<br><span style='font-size:14px;'>3.0만</span>";
+      let label = v === 0 ? "선택 안 함<br><span style='font-size:11px; font-weight:normal;'>(기존 신한)</span>" : v === 16000 ? "30만 이상<br><span style='font-size:14px;'>1.6만</span>" : v === 28000 ? "70만 이상<br><span style='font-size:14px;'>2.8만</span>" : "130만 이상<br><span style='font-size:14px;'>3.0만</span>";
       return `<div class="discountBtn ${state2.cardDiscount===v?"active":""}" onclick="selectDiscount2(${v})">${label}</div>`
   }).join("");
 }
