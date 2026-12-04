@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>제품 스펙 비교하기 | 강남혜택제안서</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    :root {
+      --lg-red: #EA1917;
+      --lg-burgundy: #A50034;
+      --bg: #F4F5F7;
+      --border: #E2E5E9;
+      --text: #111111;
+      --sub: #666666;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 80px;
+    }
+
+    /* 상단 헤더 바 */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+    }
+    .back-btn {
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .share-btn {
+      background: #111;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .share-btn:active { opacity: 0.8; }
+
+    .container { max-width: 1020px; margin: 20px auto 0; padding: 0 16px; }
+
+    /* 검색 영역 */
+    .search-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      position: relative;
+    }
+    .search-title { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+    .search-desc { font-size: 13px; color: var(--sub); margin-bottom: 14px; }
+    .search-input-wrap { position: relative; }
+    .search-input {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 15px;
+      border: 2px solid #111;
+      border-radius: 12px;
+      outline: none;
+      font-family: inherit;
+    }
+    .search-input:focus { border-color: var(--lg-burgundy); }
+
+    .dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: #fff;
+      border: 1px solid #D5D8DC;
+      border-radius: 12px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.14);
+      max-height: 300px;
+      overflow-y: auto;
+      z-index: 150;
+      display: none;
+    }
+    .dropdown.open { display: block; }
+    .drop-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-bottom: 1px solid #F1F3F5;
+      cursor: pointer;
+    }
+    .drop-item:last-child { border-bottom: none; }
+    .drop-item:hover { background: #FFF5F6; }
+    .drop-item img { width: 44px; height: 44px; object-fit: contain; flex-shrink: 0; }
+    .drop-sku { font-size: 14px; font-weight: 800; color: var(--lg-burgundy); }
+    .drop-name { font-size: 13px; color: #333; }
+
+    /* 선택 제품 카드 그리드 */
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .prod-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 14px;
+      text-align: center;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .remove-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: none;
+      background: #EFEFEF;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .remove-btn:hover { background: var(--lg-red); color: #fff; }
+    .prod-card img { width: 115px; height: 115px; object-fit: contain; margin: 0 auto 10px; }
+    .prod-sku { font-size: 13px; font-weight: 800; color: var(--lg-burgundy); }
+    .prod-name { font-size: 14px; font-weight: 700; margin: 4px 0 10px; word-break: keep-all; }
+    .dotcom-price { font-size: 12px; color: #888; margin-bottom: 6px; }
+    .benefit-badge {
+      background: #FFF0F1;
+      border: 1px solid #FFD6D9;
+      color: var(--lg-red);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* AI 요약 */
+    .ai-summary {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      line-height: 1.6;
+      display: none;
+    }
+
+    /* 차이점 필터 바 */
+    .control-bar {
+      position: sticky;
+      top: 56px;
+      z-index: 100;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.04);
+    }
+    .diff-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .diff-label input { width: 18px; height: 18px; accent-color: var(--lg-red); }
+
+    /* 스펙 비교 테이블 */
+    .table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--border); background: #fff; }
+    .spec-table { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 320px; }
+    .spec-table th, .spec-table td {
+      padding: 13px 12px;
+      border-bottom: 1px solid #F0F0F0;
+      font-size: 13.5px;
+      text-align: center;
+      word-break: keep-all;
+    }
+    .spec-table th {
+      width: 130px;
+      background: #FAFAFB;
+      text-align: left;
+      font-weight: 700;
+      color: #444;
+    }
+    .spec-table tr.diff { background: #FFF8F8; }
+    .spec-table tr.diff td { font-weight: 700; color: var(--lg-burgundy); }
+
+    .empty-state {
+      background: #fff;
+      border: 1px dashed #CBD0D6;
+      border-radius: 16px;
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--sub);
+      font-size: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .product-grid { grid-template-columns: repeat(2, 1fr); }
+      .spec-table th { width: 95px; font-size: 12.5px; padding: 10px 8px; }
+      .spec-table td { font-size: 13px; padding: 10px 8px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-bar">
+    <a href="./index.html" class="back-btn">← 강남혜택제안서로 돌아가기</a>
+    <button type="button" class="share-btn" id="shareUrlBtn">비교 링크 복사</button>
+  </header>
+
+  <main class="container">
+    <section class="search-card">
+      <div class="search-title">🔍 LG전자 제품별 스펙 실시간 비교</div>
+      <p class="search-desc">비교할 모델명 앞자리(예: S834, M874, FX25, OLED) 또는 제품명을 입력해 최대 3개까지 선택하세요.</p>
+      <div class="search-input-wrap">
+        <input type="text" id="searchInput" class="search-input" placeholder="모델명 입력 (2글자 이상)..." autocomplete="off">
+        <div id="dropdown" class="dropdown"></div>
+      </div>
+    </section>
+
+    <section id="productGrid" class="product-grid"></section>
+    <section id="aiSummaryBox" class="ai-summary"></section>
+
+    <div class="control-bar">
+      <label class="diff-label"><input type="checkbox" id="diffToggle"> 차이점만 보기</label>
+      <span id="statusInfo" style="font-size:13px; color:#666;">모델 선택 대기 중</span>
+    </div>
+
+    <section id="resultArea">
+      <div class="empty-state">상단 검색창에서 비교할 모델을 <strong>2개 이상</strong> 검색해 담아주세요.</div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getFirestore, doc, getDoc, setDoc, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    // 배포 완료된 본인 전용 Vercel 서버 주소 적용 완료!
+    const PROXY_API = "https://lge-compare-proxy.vercel.app/api/lge";
+
+    // [선택 사항] 기존 제안서의 Firebase 설정값을 넣으면 캐시 및 접속 통계가 기록됩니다.
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID"
+    };
+
+    let db = null;
+    try {
+      if (firebaseConfig.apiKey !== "YOUR_API_KEY") {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+      }
+    } catch (e) {}
+
+    const selected = [];
+    let timer = null;
+
+    const searchInput = document.getElementById("searchInput");
+    const dropdown = document.getElementById("dropdown");
+    const productGrid = document.getElementById("productGrid");
+    const aiSummaryBox = document.getElementById("aiSummaryBox");
+    const diffToggle = document.getElementById("diffToggle");
+    const statusInfo = document.getElementById("statusInfo");
+    const resultArea = document.getElementById("resultArea");
+
+    searchInput.addEventListener("input", () => {
+      clearTimeout(timer);
+      const q = searchInput.value.trim();
+      if (q.length < 2) return dropdown.classList.remove("open");
+      timer = setTimeout(() => searchLge(q), 300);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".search-input-wrap")) dropdown.classList.remove("open");
+    });
+
+    async function searchLge(q) {
+      dropdown.innerHTML = `<div class="drop-item">LG닷컴 실시간 검색 중...</div>`;
+      dropdown.classList.add("open");
+      try {
+        const res = await fetch(`${PROXY_API}?action=search&q=${encodeURIComponent(q)}`);
+        const { items = [] } = await res.json();
+        if (!items.length) {
+          dropdown.innerHTML = `<div class="drop-item">일치하는 검색 결과가 없습니다.</div>`;
+          return;
+        }
+        dropdown.innerHTML = items.slice(0, 8).map((it, idx) => `
+          <div class="drop-item" data-idx="${idx}">
+            <img src="${it.imageUrl}" alt="">
+            <div>
+              <div class="drop-sku">${it.sku}</div>
+              <div class="drop-name">${it.name}</div>
+            </div>
+          </div>
+        `).join("");
+
+        dropdown.querySelectorAll(".drop-item").forEach(el => {
+          el.onclick = () => addModel(items[el.dataset.idx]);
+        });
+      } catch {
+        dropdown.innerHTML = `<div class="drop-item">검색 중 일시적인 오류가 발생했습니다.</div>`;
+      }
+    }
+
+    async function addModel(item) {
+      dropdown.classList.remove("open");
+      searchInput.value = "";
+      if (selected.some(m => m.sku === item.sku)) return;
+      if (selected.length >= 3) return alert("최대 3개 모델까지 비교 가능합니다.");
+
+      statusInfo.textContent = `${item.sku} 상세 스펙 불러오는 중...`;
+      let specs = {};
+
+      try {
+        if (db) {
+          const snap = await getDoc(doc(db, "lge_specs_cache", item.sku));
+          if (snap.exists()) specs = snap.data().specs || {};
+        }
+
+        if (Object.keys(specs).length === 0) {
+          const res = await fetch(`${PROXY_API}?action=spec&path=${encodeURIComponent(item.urlPath)}`);
+          const data = await res.json();
+          specs = data.specs || {};
+          if (db && Object.keys(specs).length > 0) {
+            setDoc(doc(db, "lge_specs_cache", item.sku), { ...item, specs, updatedAt: serverTimestamp() }).catch(() => {});
+          }
+        }
+
+        selected.push({ ...item, specs });
+        updateUrlQuery();
+        renderAll();
+
+        if (selected.length >= 2) {
+          fetchAiSummary();
+          if (db) {
+            addDoc(collection(db, "compare_logs"), {
+              models: selected.map(m => m.sku),
+              comparedAt: serverTimestamp()
+            }).catch(() => {});
+          }
+        }
+      } catch {
+        alert("스펙을 불러오는 중 오류가 발생했습니다.");
+      }
+    }
+
+    async function fetchAiSummary() {
+      const modelIds = selected.map(m => m.modelId).filter(Boolean);
+      if (modelIds.length < 2) return;
+      aiSummaryBox.style.display = "block";
+      aiSummaryBox.innerHTML = "<strong>✨ AI 비교 요약 생성 중...</strong>";
+      try {
+        const res = await fetch(`${PROXY_API}?action=ai`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ modelIds, category: "가전" })
+        });
+        const data = await res.json();
+        if (data.summary) {
+          const parsedHtml = window.marked ? marked.parse(data.summary) : data.summary;
+          aiSummaryBox.innerHTML = `<strong>✨ 선택제품 비교결과 요약</strong><div style="margin-top:8px;">${parsedHtml}</div>`;
+        } else {
+          aiSummaryBox.style.display = "none";
+        }
+      } catch {
+        aiSummaryBox.style.display = "none";
+      }
+    }
+
+    window.removeModel = (sku) => {
+      const idx = selected.findIndex(m => m.sku === sku);
+      if (idx > -1) selected.splice(idx, 1);
+      if (selected.length < 2) aiSummaryBox.style.display = "none";
+      updateUrlQuery();
+      renderAll();
+    };
+
+    diffToggle.addEventListener("change", renderAll);
+
+    function updateUrlQuery() {
+      const url = new URL(window.location.href);
+      selected.length ? url.searchParams.set("q", selected.map(m => m.sku).join(",")) : url.searchParams.delete("q");
+      window.history.replaceState({}, "", url);
+    }
+
+    document.getElementById("shareUrlBtn").addEventListener("click", async () => {
+      if (!selected.length) return alert("비교할 모델을 먼저 선택해 주세요.");
+      await navigator.clipboard.writeText(window.location.href);
+      alert("비교 결과 링크가 복사되었습니다! 카카오톡이나 문자에 붙여넣어 공유하세요.");
+    });
+
+    function renderAll() {
+      productGrid.innerHTML = selected.map(m => `
+        <div class="prod-card">
+          <button class="remove-btn" onclick="removeModel('${m.sku}')">✕</button>
+          <div>
+            <img src="${m.imageUrl}" alt="${m.name}">
+            <div class="prod-sku">${m.sku}</div>
+            <div class="prod-name">${m.name}</div>
+          </div>
+          <div>
+            ${m.price ? `<div class="dotcom-price">닷컴 기준가 ${Number(m.price).toLocaleString()}원</div>` : ""}
+            <div class="benefit-badge">🎁 강남권역 특별혜택가 별도 적용</div>
+          </div>
+        </div>
+      `).join("");
+
+      if (selected.length < 2) {
+        statusInfo.textContent = `${selected.length}/3 선택됨`;
+        resultArea.innerHTML = `<div class="empty-state">비교할 모델을 <strong>${2 - selected.length}개 더</strong> 추가해 주세요.</div>`;
+        return;
+      }
+
+      const keys = [...new Set(selected.flatMap(m => Object.keys(m.specs)))];
+      const onlyDiff = diffToggle.checked;
+      let diffCount = 0;
+
+      const rows = keys.map(k => {
+        const vals = selected.map(m => m.specs[k] || "-");
+        const isDiff = new Set(vals).size > 1;
+        if (isDiff) diffCount++;
+        if (onlyDiff && !isDiff) return "";
+        return `<tr class="${isDiff ? "diff" : ""}"><th>${k}</th>${vals.map(v => `<td>${v}</td>`).join("")}</tr>`;
+      }).join("");
+
+      statusInfo.textContent = `${selected.length}개 비교 중 · 차이점 ${diffCount}개`;
+      resultArea.innerHTML = `<div class="table-wrap"><table class="spec-table"><tbody>${rows}</tbody></table></div>`;
+    }
+
+    // 주소창 ?q=모델1,모델2 파라미터 자동 로드
+    (async () => {
+      const q = new URLSearchParams(window.location.search).get("q");
+      if (!q) return;
+      for (const sku of q.split(",").map(s => s.trim()).filter(Boolean).slice(0, 3)) {
+        try {
+          const res = await fetch(`${PROXY_API}?action=search&q=${encodeURIComponent(sku)}`);
+          const { items = [] } = await res.json();
+          const target = items.find(i => i.sku.toUpperCase() === sku.toUpperCase()) || items[0];
+          if (target) await addModel(target);
+        } catch {}
+      }
+    })();
+  </script>
+</body>
+</html>
