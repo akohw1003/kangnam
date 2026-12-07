@@ -74,6 +74,7 @@
         .btn-print-secondary { background-color: #5f6b77; } .btn-planner { background-color: #0f766e; } .btn-planner:hover { background-color: #0d5c56; }
 	.btn-bath { background-color: #dc2626; } .btn-bath:hover { background-color: #b91c1c; } /* 추가된 빨간색 버튼 스타일 */
 	.btn-consulting { background-color: #6366f1; } .btn-consulting:hover { background-color: #4f46e5; } /* 가전 공간 컨설팅 버튼 스타일 (보라색) */
+	.btn-compare { background-color: #0284c7; } .btn-compare:hover { background-color: #0369a1; } /* 제품 비교 버튼 스타일 (스카이블루) */
         
         .app-meta { margin-top: 10px; font-size: 12px; color: #111827; text-align: right; font-weight: bold; }
         .security-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); display: flex; align-items: center; justify-content: center; z-index: 9999; }
@@ -93,8 +94,13 @@
         body { color: #111827 !important; }
         #quoteTable, #quoteTable td, #quoteTable th { color: #111827 !important; font-size: 14px !important; }
         #quoteTable th { font-weight: 700 !important; } #quoteTable td { font-weight: 500 !important; line-height: 1.45 !important; }
-        #quoteTable td.number-cell, #quoteTable td[class*="number"] { font-size: 15px !important; font-weight: 600 !important; color: #111827 !important; }
-        #quoteTable .model-cell, #quoteTable td.model-cell, #quoteTable td.model-cell * { font-size: 13.5px !important; font-weight: 600 !important; color: #0f172a !important; line-height: 1.55 !important; white-space: pre !important; word-break: normal !important; letter-spacing: -0.3px !important; }
+        #quoteTable { --model-fs: 13.5px; --num-fs: 15px; }
+        #quoteTable td.number-cell, #quoteTable td[class*="number"] { font-size: var(--num-fs, 15px) !important; font-weight: 600 !important; color: #111827 !important; }
+        #quoteTable td.number-cell:not(.kb-cell) { white-space: nowrap; overflow: hidden; }
+        #quoteTable td.model-cell { padding: 8px !important; overflow: hidden !important; vertical-align: middle; }
+        #quoteTable .model-cell, #quoteTable td.model-cell, #quoteTable .model-cell-inner { font-size: var(--model-fs, 13.5px) !important; font-weight: 600 !important; color: #0f172a !important; line-height: 1.5 !important; letter-spacing: -0.3px !important; }
+        #quoteTable .model-cell-inner { display: inline-block; white-space: pre !important; word-break: normal !important; text-align: left; vertical-align: middle; }
+        #quoteTable .model-cell-inner.wrap-fallback { display: block; width: 100%; white-space: pre-wrap !important; word-break: break-all !important; }
         
         .print-subscription-notice { display: none; }
         .result-toolbar { display: flex; justify-content: flex-end; gap: 8px; margin: 8px 0 10px 0; }
@@ -108,15 +114,47 @@
         .highlight-yellow td.subscription-dominant-cell { background-color: #d9f0d9 !important; color: #1f6b2a !important; }
         .gap-row td.subscription-dominant-cell { background-color: #eaf7ea !important; color: #1f6b2a !important; }
 
+        /* 인쇄 직전 A4 실측 시뮬레이션 전용 스타일 */
+        body.print-measuring #estimatePanel { width: 680px !important; max-width: 680px !important; flex: none !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border: none !important; overflow: visible !important; }
+        body.print-measuring #estimatePanel h2 { font-size: 16px !important; padding-bottom: 6px !important; margin: 0 0 8px 0 !important; }
+        body.print-measuring #estimatePanel .print-toolbar,
+        body.print-measuring #estimatePanel .paste-area-container,
+        body.print-measuring #estimatePanel .gap-toolbar,
+        body.print-measuring #estimatePanel .result-toolbar,
+        body.print-measuring #estimatePanel .print-hide-row { display: none !important; }
+        body.print-measuring #quoteTableWrap { overflow: visible !important; max-height: none !important; }
+        body.print-measuring #quoteTable { min-width: 0 !important; width: 100% !important; margin-top: 6px !important; }
+        body.print-measuring #quoteTable th.quote-label-th,
+        body.print-measuring #quoteTable td.label-cell { width: 126px !important; white-space: nowrap !important; }
+        body.print-measuring #quoteTable th,
+        body.print-measuring #quoteTable td { padding: 4.5px 6px !important; font-size: 12.5px !important; line-height: 1.35 !important; }
+        body.print-measuring #quoteTable td.number-cell,
+        body.print-measuring #quoteTable td[class*="number"] { font-size: var(--num-fs, 13.5px) !important; padding-right: 8px !important; }
+        body.print-measuring #quoteTable td.model-cell { padding: 5px 6px !important; }
+        body.print-measuring #quoteTable .model-cell,
+        body.print-measuring #quoteTable td.model-cell,
+        body.print-measuring #quoteTable .model-cell-inner { font-size: var(--model-fs, 12px) !important; line-height: 1.4 !important; }
+        body.print-measuring #estimatePanel .print-subscription-notice { display: block !important; margin-top: 10px !important; margin-bottom: 0 !important; padding: 8px 12px !important; border: 1px solid #999 !important; border-radius: 6px; background-color: #f8f9fa !important; }
+        body.print-measuring #estimatePanel .print-subscription-notice h4 { margin: 0 0 4px 0 !important; font-size: 12px !important; line-height: 1.35 !important; }
+        body.print-measuring #estimatePanel .print-subscription-notice ul { margin: 0 !important; padding-left: 18px !important; }
+        body.print-measuring #estimatePanel .print-subscription-notice li { font-size: 11px !important; line-height: 1.45 !important; margin-bottom: 1px !important; }
+
+        @page { size: A4 portrait; margin: 10mm; }
         @media print {
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            html, body { background: #ffffff !important; background-color: #ffffff !important; padding: 0 !important; margin: 0 !important; padding-bottom: 24px !important; }
             .print-toolbar, .paste-area-container, .tab-container, .btn-calc, .btn-clear, .btn-clear-select, #videoPanel, #installGuidePanel, #qrPanel, #cardQrModalOverlay, .security-overlay, .gap-toolbar, .app-meta { display: none !important; }
-            body { padding: 0; margin: 0; padding-bottom: 40px !important; }
-            .container { display: block !important; max-width: none; margin: 0; } 
-            .panel { box-shadow: none; border: none; padding: 0; margin-bottom: 20px; page-break-inside: avoid; }
+            .container { display: block !important; max-width: none !important; margin: 0 !important; background: #ffffff !important; } 
+            .panel { box-shadow: none !important; border: none !important; padding: 0 !important; margin: 0 !important; background: #ffffff !important; page-break-inside: avoid; break-inside: avoid; }
             .left-panel, .right-column, .right-panel { position: static !important; overflow: visible !important; width: 100% !important; display: block !important; }
             .table-scroll, #quoteTableWrap { max-height: none !important; overflow: visible !important; }
-            #quoteTable { min-width: 0 !important; }
+            #estimatePanel h2 { font-size: 16px !important; padding-bottom: 6px !important; margin: 0 0 8px 0 !important; }
+            #quoteTable { min-width: 0 !important; width: 100% !important; margin-top: 6px !important; }
+            #quoteTable th.quote-label-th, #quoteTable td.label-cell { width: 126px !important; position: static !important; white-space: nowrap !important; }
+            #quoteTable th, #quoteTable td { padding: 4.5px 6px !important; font-size: 12.5px !important; line-height: 1.35 !important; }
+            #quoteTable td.number-cell, #quoteTable td[class*="number"] { font-size: var(--num-fs, 13.5px) !important; padding-right: 8px !important; }
+            #quoteTable td.model-cell { padding: 5px 6px !important; overflow: hidden !important; }
+            #quoteTable .model-cell, #quoteTable td.model-cell, #quoteTable .model-cell-inner { font-size: var(--model-fs, 12px) !important; line-height: 1.4 !important; }
             .care-summary { break-inside: avoid; }
             .warning-red-header { background-color: #f8f9fa !important; color: #333 !important; border: 1px solid #ddd !important; }
             .print-selected-care-wrap { display: none !important; }
@@ -126,8 +164,11 @@
             body.print-care .right-column, body.print-care .right-panel { display: block !important; position: static !important; top: auto !important; }
             body.print-all .tab-container, body.print-all .table-scroll { display: none !important; }
             body.print-all .right-column { page-break-before: always !important; break-before: page !important; }
-            .print-footer { display: block !important; position: fixed !important; bottom: 0 !important; width: 100% !important; padding-top: 8px; border-top: 1px solid #ddd; font-size: 9pt; color: #333; text-align: right; background: #fff; z-index: 9999; }
-            .print-subscription-notice { display: block !important; margin-top: 20px; margin-bottom: 15px; padding: 12px 15px; border: 1px solid #999; border-radius: 6px; background-color: #f8f9fa !important; page-break-inside: avoid; }
+            .print-footer { display: block !important; position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important; padding-top: 5px; border-top: 1px solid #ddd; font-size: 8.5pt; color: #333; text-align: right; background: #fff; z-index: 9999; }
+            .print-subscription-notice { display: block !important; margin-top: 10px !important; margin-bottom: 0 !important; padding: 8px 12px !important; border: 1px solid #999 !important; border-radius: 6px; background-color: #f8f9fa !important; page-break-inside: avoid; break-inside: avoid; }
+            .print-subscription-notice h4 { margin: 0 0 4px 0 !important; font-size: 12px !important; line-height: 1.35 !important; color: #111827 !important; }
+            .print-subscription-notice ul { margin: 0 !important; padding-left: 18px !important; }
+            .print-subscription-notice li { font-size: 11px !important; line-height: 1.45 !important; margin-bottom: 1px !important; color: #222 !important; }
             #quoteTable.hide-model-row tr.model-row { display: none !important; }
             /* 인쇄 시 KB카드 보정 등 특정 행 숨김 처리 */
             .print-hide-row { display: none !important; }
@@ -153,6 +194,8 @@
 <button type="button" class="btn-print btn-bath" onclick="window.open('https://akohw1003.github.io/kangnam/bath', '_blank')">바스에어 제안서</button>
 <!-- 신규 추가: 가전 공간 컨설팅 버튼 -->
 <button type="button" class="btn-print btn-consulting" onclick="window.open('https://akohw1003.github.io/kangnam/con', '_blank')">가전 공간 컨설팅</button>
+<!-- 신규 추가: 제품 비교 버튼 -->
+<button type="button" class="btn-print btn-compare" onclick="window.open('https://akohw1003.github.io/kangnam/compare2', '_blank')">제품 비교</button>
         </div>
 
         <div class="gap-toolbar">
@@ -189,6 +232,15 @@
                 <thead id="quoteThead"></thead>
                 <tbody id="quoteTbody"></tbody>
             </table>
+        </div>
+        <div class="print-subscription-notice" id="printSubscriptionNotice">
+            <h4>★구독 유의사항★</h4>
+            <ul>
+                <li><b>[제휴카드 자동이체]</b> 제휴카드 할인 혜택은 자동이체 등록이 완료되어야 적용됩니다.</li>
+                <li><b>[멤버십 포인트 차감]</b> 포인트로 구독료 전액 차감을 신청하실 경우 제휴카드 할인 혜택은 적용되지 않습니다.</li>
+                <li><b>[계약 및 해지]</b> 임의 해지 시 해약금이 부과됩니다.</li>
+                <li><b>[결합 할인]</b> 결합상품 할인은 두 제품 이상 사용 시 적용됩니다.</li>
+            </ul>
         </div>
     </div>
 
@@ -295,15 +347,6 @@
     </div>
 </div>
 
-<div class="print-subscription-notice" id="printSubscriptionNotice">
-    <h4>★구독 유의사항★</h4>
-    <ul>
-        <li><b>[제휴카드 자동이체]</b> 제휴카드 할인 혜택은 자동이체 등록이 완료되어야 적용됩니다.</li>
-        <li><b>[멤버십 포인트 차감]</b> 포인트로 구독료 전액 차감을 신청하실 경우 제휴카드 할인 혜택은 적용되지 않습니다.</li>
-        <li><b>[계약 및 해지]</b> 임의 해지 시 해약금이 부과됩니다.</li>
-        <li><b>[결합 할인]</b> 결합상품 할인은 두 제품 이상 사용 시 적용됩니다.</li>
-    </ul>
-</div>
 <div class="app-meta" id="appMeta"></div>
 <div class="print-footer" id="printFooter"></div>
 
@@ -642,6 +685,83 @@
         } else {
             table.classList.remove('hide-model-row');
             btn.innerText = '모델명 숨기기';
+            autoFitQuoteTableText(false);
+        }
+    }
+
+    function escapeHtmlText(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function autoFitQuoteTableText(forPrint) {
+        const table = document.getElementById('quoteTable');
+        if (!table) return;
+
+        const maxModelFs = forPrint ? 12.0 : 13.5;
+        const minModelFs = 6.5;
+        const maxNumFs = forPrint ? 13.5 : 15.0;
+        const minNumFs = 8.0;
+        const safetyBuffer = forPrint ? 4 : 2;
+
+        table.style.setProperty('--model-fs', maxModelFs + 'px');
+        table.style.setProperty('--num-fs', maxNumFs + 'px');
+
+        const modelInners = Array.from(table.querySelectorAll('tr.model-row .model-cell-inner'));
+        modelInners.forEach(el => el.classList.remove('wrap-fallback'));
+
+        if (modelInners.length > 0 && !table.classList.contains('hide-model-row')) {
+            const modelPairs = modelInners.map(inner => ({ inner, td: inner.parentElement })).filter(p => p.td && p.td.clientWidth > 0);
+            if (modelPairs.length > 0) {
+                let chosenModelFs = minModelFs;
+                for (let fs = maxModelFs; fs >= minModelFs - 0.01; fs = Math.round((fs - 0.5) * 10) / 10) {
+                    table.style.setProperty('--model-fs', fs + 'px');
+                    let allFit = true;
+                    for (let i = 0; i < modelPairs.length; i++) {
+                        const { inner, td } = modelPairs[i];
+                        const cs = window.getComputedStyle(td);
+                        const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+                        const availW = td.clientWidth - padX - safetyBuffer;
+                        if (availW > 0 && inner.scrollWidth > availW) {
+                            allFit = false;
+                            break;
+                        }
+                    }
+                    if (allFit) {
+                        chosenModelFs = fs;
+                        break;
+                    }
+                }
+                table.style.setProperty('--model-fs', chosenModelFs + 'px');
+                modelPairs.forEach(({ inner, td }) => {
+                    const cs = window.getComputedStyle(td);
+                    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+                    const availW = td.clientWidth - padX - safetyBuffer;
+                    if (availW > 0 && inner.scrollWidth > availW) {
+                        inner.classList.add('wrap-fallback');
+                    }
+                });
+            }
+        }
+
+        const numCells = Array.from(table.querySelectorAll('td.number-cell:not(.kb-cell)')).filter(td => td.clientWidth > 0);
+        if (numCells.length > 0) {
+            let chosenNumFs = minNumFs;
+            for (let fs = maxNumFs; fs >= minNumFs - 0.01; fs = Math.round((fs - 0.5) * 10) / 10) {
+                table.style.setProperty('--num-fs', fs + 'px');
+                let allFit = true;
+                for (let i = 0; i < numCells.length; i++) {
+                    const td = numCells[i];
+                    if (td.scrollWidth > td.clientWidth - safetyBuffer) {
+                        allFit = false;
+                        break;
+                    }
+                }
+                if (allFit) {
+                    chosenNumFs = fs;
+                    break;
+                }
+            }
+            table.style.setProperty('--num-fs', chosenNumFs + 'px');
         }
     }
     // ==========================================
@@ -859,8 +979,9 @@
         if (gapBaseIndex >= optionCount) gapBaseIndex = 0;
         populateGapBaseOptions(); latestResults = results; renderQuoteTable(results); 
         
-        // 데이터가 변경(재산출)될 때마다 모델명 숨김 상태를 유지하도록 함수 호출부 추가
+        // 데이터가 변경(재산출)될 때마다 모델명 숨김 상태를 유지하고 텍스트 크기 자동 맞춤
         applyModelRowVisibility();
+        autoFitQuoteTableText(false);
     }
 
     function renderQuoteTable(results) {
@@ -869,7 +990,7 @@
 
         // 표 헤더 행
         const headerRow = document.createElement('tr');
-        let headerHtml = `<th style="width:180px;">구분</th>`;
+        let headerHtml = `<th class="quote-label-th" style="width:180px;">구분</th>`;
         results.forEach((item) => {
             const dominantClass = item.subscriptionDominant ? 'subscription-dominant-header' : '';
             headerHtml += `<th class="${dominantClass}">${item.header}</th>`;
@@ -911,15 +1032,15 @@
             } else if (def.type === 'model') {
                 html += results.map((item) => {
                     const dominantClass = item.subscriptionDominant ? ' subscription-dominant-cell' : '';
-                    const formattedLines = item.model || '-';
-                    return `<td class="model-cell${dominantClass}">${formattedLines}</td>`;
+                    const formattedLines = escapeHtmlText(item.model || '-');
+                    return `<td class="model-cell${dominantClass}"><div class="model-cell-inner">${formattedLines}</div></td>`;
                 }).join('');
             } else if (def.type === 'kb_checkbox') {
                 // UI를 무채색(흰색 바탕, 회색 톤)으로 조정하여 부정적인 인상 배제
                 html += results.map((item, idx) => {
                     const dominantClass = item.subscriptionDominant ? ' subscription-dominant-cell' : '';
                     const isChecked = kbCardStates[idx] ? 'checked' : '';
-                    return `<td class="number-cell${dominantClass}" style="text-align:center; padding: 10px 0;">
+                    return `<td class="number-cell kb-cell${dominantClass}" style="text-align:center; padding: 10px 0;">
                         <label style="cursor:pointer; font-size:12px; color:#555; background:#fff; padding:4px 6px; border-radius:4px; border:1px solid #ddd; display:inline-block; font-weight:normal;">
                             <input type="checkbox" style="vertical-align:middle; margin:0 4px 0 0; cursor:pointer;" onchange="toggleKbCard(${idx}, this)" ${isChecked}> 보정액 반영
                         </label>
@@ -941,6 +1062,8 @@
         document.getElementById('rawPasteArea').value = ''; parsedData = {}; parsedModels = []; optionCount = 0; optionLabels = [];
         kbCardStates = {}; // 전체 지우기 실행 시 KB카드 상태 초기화
         document.getElementById('quoteThead').innerHTML = ''; document.getElementById('quoteTbody').innerHTML = '';
+        const table = document.getElementById('quoteTable');
+        if (table) { table.style.removeProperty('--model-fs'); table.style.removeProperty('--num-fs'); }
     }
 
     let checkedState = {}; let currentCareTitle = '';
@@ -1002,27 +1125,79 @@
         }
     }
 
-    function resetPrintModes() { document.body.classList.remove('print-estimate'); document.body.classList.remove('print-care'); document.body.classList.remove('print-all'); }
+    let isCustomPrintFlow = false;
+    let resizeFitTimer = null;
+
+    function resetPrintModes() {
+        document.body.classList.remove('print-estimate', 'print-care', 'print-all', 'print-measuring');
+    }
+
     function applyAutoFitZoom() {
         const panel = document.getElementById('estimatePanel'); const table = document.getElementById('quoteTable');
-        if (!panel || !table) return; panel.style.zoom = '1'; 
-        const A4_MAX_HEIGHT = 980; const printContentHeight = table.offsetHeight + 150;
-        if (printContentHeight > A4_MAX_HEIGHT) { const zoomRatio = (A4_MAX_HEIGHT / printContentHeight) * 0.98; panel.style.zoom = zoomRatio; }
+        if (!panel || !table) return;
+        panel.style.zoom = '1';
+        document.body.classList.add('print-measuring');
+
+        // A4 인쇄 유효 폭(680px) 기준으로 모델명·숫자 폰트 크기 자동 피팅
+        autoFitQuoteTableText(true);
+
+        // 제목 + 비교표 + 구독 유의사항 실제 인쇄 총높이 실측
+        const A4_SAFE_HEIGHT = 930;
+        const printContentHeight = panel.offsetHeight;
+        document.body.classList.remove('print-measuring');
+
+        if (printContentHeight > A4_SAFE_HEIGHT) {
+            const zoomRatio = (A4_SAFE_HEIGHT / printContentHeight) * 0.98;
+            panel.style.zoom = String(zoomRatio);
+        }
     }
-    function removeAutoFitZoom() { const panel = document.getElementById('estimatePanel'); if (panel) panel.style.zoom = '1'; }
+
+    function removeAutoFitZoom() {
+        const panel = document.getElementById('estimatePanel');
+        if (panel) panel.style.zoom = '1';
+        autoFitQuoteTableText(false);
+    }
+
+    function restoreAfterPrint() {
+        resetPrintModes();
+        removeAutoFitZoom();
+        isCustomPrintFlow = false;
+    }
 
     function printEstimate() {
-        updateAppMeta(); resetPrintModes(); document.body.classList.add('print-estimate'); applyAutoFitZoom(); 
-        setTimeout(() => { window.print(); setTimeout(() => { resetPrintModes(); removeAutoFitZoom(); }, 300); }, 50);
+        isCustomPrintFlow = true;
+        updateAppMeta(); resetPrintModes(); document.body.classList.add('print-estimate'); applyAutoFitZoom();
+        setTimeout(() => { window.print(); setTimeout(() => { restoreAfterPrint(); }, 300); }, 50);
     }
     function printCare() {
+        isCustomPrintFlow = true;
         updateAppMeta(); resetPrintModes(); document.body.classList.add('print-care');
-        window.print(); setTimeout(() => resetPrintModes(), 300);
+        window.print(); setTimeout(() => { restoreAfterPrint(); }, 300);
     }
     function printAllPage() {
-        updateAppMeta(); resetPrintModes(); document.body.classList.add('print-all'); applyAutoFitZoom(); 
-        setTimeout(() => { window.print(); setTimeout(() => { resetPrintModes(); removeAutoFitZoom(); }, 300); }, 50);
+        isCustomPrintFlow = true;
+        updateAppMeta(); resetPrintModes(); document.body.classList.add('print-all'); applyAutoFitZoom();
+        setTimeout(() => { window.print(); setTimeout(() => { restoreAfterPrint(); }, 300); }, 50);
     }
+
+    window.addEventListener('resize', function() {
+        if (isCustomPrintFlow || document.body.classList.contains('print-measuring')) return;
+        clearTimeout(resizeFitTimer);
+        resizeFitTimer = setTimeout(() => autoFitQuoteTableText(false), 100);
+    });
+
+    window.addEventListener('beforeprint', function() {
+        if (!isCustomPrintFlow) {
+            updateAppMeta();
+            applyAutoFitZoom();
+        }
+    });
+
+    window.addEventListener('afterprint', function() {
+        if (!isCustomPrintFlow) {
+            removeAutoFitZoom();
+        }
+    });
 
     const cardData = {
         'shinhan': { title: '[신한] 더구독케어', phone: '080-850-0117', url: 'https://www.shinhancard.com/pconts/html/card/apply/credit/1234346_2207.html?EntryLoc2=4441&btnApp=dp1', benefits: '30만 ↑ 1.6만<br>70만 ↑ 2.8만<br>130만 ↑ 3.0만<br><span style="font-size:11px; color:#888;">*70만/130만 혜택은 7만원 이상 자동이체시 적용</span>' },
