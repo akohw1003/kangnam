@@ -24,7 +24,6 @@
       padding-bottom: 80px;
     }
 
-    /* 상단 고정 바 */
     .top-bar {
       position: sticky;
       top: 0;
@@ -60,7 +59,6 @@
 
     .container { max-width: 1040px; margin: 20px auto 0; padding: 0 16px; }
 
-    /* 검색 카드 */
     .search-card {
       background: #fff;
       border: 1px solid var(--border);
@@ -131,8 +129,18 @@
       padding: 3px 7px;
       border-radius: 6px;
     }
+    .retry-btn {
+      background: #111;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
 
-    /* 선택 제품 카드 그리드 (컴팩트형) */
     .product-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -185,7 +193,6 @@
       text-decoration: underline;
     }
 
-    /* AI 요약 박스 */
     .ai-summary {
       background: #fff;
       border: 1px solid var(--border);
@@ -199,7 +206,6 @@
     .ai-summary h3, .ai-summary h4 { font-size: 15px; margin: 10px 0 4px; color: var(--lg-burgundy); }
     .ai-summary p { margin-bottom: 6px; }
 
-    /* 필터 컨트롤 바 */
     .control-bar {
       position: sticky;
       top: 56px;
@@ -237,7 +243,6 @@
     }
     .spec-filter-input:focus { border-color: #111; }
 
-    /* 스펙 비교 테이블 */
     .table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--border); background: #fff; }
     .spec-table { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 320px; }
     .spec-table thead th {
@@ -294,7 +299,7 @@
   <main class="container">
     <section class="search-card">
       <div class="search-title">🔍 LG전자 제품별 스펙 실시간 비교</div>
-      <p class="search-desc">모델명 앞자리(예: S834, M874, FX25, OLED) 또는 제품명(워시콤보, 식기세척기, 청소로봇 등)을 검색해 최대 3개까지 담아보세요.</p>
+      <p class="search-desc">모델명 앞자리(예: S834, M874, DUE, FX25, OLED) 또는 제품명(워시콤보, 식기세척기, 청소로봇 등)을 검색해 최대 3개까지 담아보세요.</p>
       <div class="search-input-wrap">
         <input type="text" id="searchInput" class="search-input" placeholder="모델명 또는 제품명 입력 (2글자 이상)..." autocomplete="off">
         <div id="dropdown" class="dropdown"></div>
@@ -323,7 +328,6 @@
 
     const PROXY_API = "https://lge-compare-proxy.vercel.app/api/lge";
 
-    // [선택] 기존 강남혜택제안서에서 사용 중인 firebaseConfig 값을 넣으면 캐싱 및 비교 로그가 기록됩니다.
     const firebaseConfig = {
       apiKey: "YOUR_API_KEY",
       authDomain: "YOUR_PROJECT.firebaseapp.com",
@@ -339,7 +343,9 @@
     } catch (e) {}
 
     const selected = [];
+    const searchCache = new Map(); // 동일 검색어 재호출 방지 캐시
     let timer = null;
+    let activeSearchCtrl = null;   // 이전 타이핑 요청 즉시 취소용
 
     const searchInput = document.getElementById("searchInput");
     const dropdown = document.getElementById("dropdown");
@@ -350,46 +356,118 @@
     const statusInfo = document.getElementById("statusInfo");
     const resultArea = document.getElementById("resultArea");
 
+    // 사내망 간헐적 끊김 대비 자동 재시도 Fetch 함수 (최대 3회)
+    async function fetchJsonWithRetry(url, options = {}, maxRetries = 3) {
+      let lastErr = null;
+      for (let attempt = 0; attempt < maxRetries; attempt++) {
+        if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+
+        const timeoutCtrl = new AbortController();
+        const onExtAbort = () => timeoutCtrl.abort();
+        if (options.signal) options.signal.addEventListener("abort", onExtAbort, { once: true });
+        const tid = setTimeout(() => timeoutCtrl.abort(), 5500);
+
+        try {
+          const res = await fetch(url, { ...options, signal: timeoutCtrl.signal });
+          clearTimeout(tid);
+          if (options.signal) options.signal.removeEventListener("abort", onExtAbort);
+
+          if (!res.ok) throw new Error(`HTTP_${res.status}`);
+          return await res.json();
+        } catch (err) {
+          clearTimeout(tid);
+          if (options.signal) options.signal.removeEventListener("abort", onExtAbort);
+
+          if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+          lastErr = err;
+          if (attempt < maxRetries - 1) {
+            await new Promise(r => setTimeout(r, 350 * (attempt + 1)));
+          }
+        }
+      }
+      throw lastErr;
+    }
+
     searchInput.addEventListener("input", () => {
       clearTimeout(timer);
+      if (activeSearchCtrl) activeSearchCtrl.abort();
+
       const q = searchInput.value.trim();
-      if (q.length < 2) return dropdown.classList.remove("open");
-      timer = setTimeout(() => searchLge(q), 280);
+      if (q.length < 2) {
+        dropdown.classList.remove("open");
+        return;
+      }
+      // 사내망 방화벽 오탐 방지를 위해 입력 멈춤 대기시간을 400ms로 최적화
+      timer = setTimeout(() => searchLge(q), 400);
     });
 
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".search-input-wrap")) dropdown.classList.remove("open");
     });
 
-    async function searchLge(q) {
+    window.retryCurrentSearch = () => {
+      const q = searchInput.value.trim();
+      if (q.length >= 2) searchLge(q, true);
+    };
+
+    async function searchLge(q, forceRefresh = false) {
+      const cacheKey = q.toUpperCase();
+      if (!forceRefresh && searchCache.has(cacheKey)) {
+        renderDropdownItems(searchCache.get(cacheKey));
+        return;
+      }
+
+      if (activeSearchCtrl) activeSearchCtrl.abort();
+      const ctrl = new AbortController();
+      activeSearchCtrl = ctrl;
+
       dropdown.innerHTML = `<div class="drop-item"><span style="font-size:13px; color:#666;">LG닷컴 실시간 조회 중...</span></div>`;
       dropdown.classList.add("open");
-      try {
-        const res = await fetch(`${PROXY_API}?action=search&q=${encodeURIComponent(q)}`);
-        const { items = [] } = await res.json();
-        if (!items.length) {
-          dropdown.innerHTML = `<div class="drop-item"><span style="font-size:13px; color:#666;">검색 결과가 없습니다. 모델명 앞자리를 확인해 주세요.</span></div>`;
-          return;
-        }
-        dropdown.innerHTML = items.slice(0, 10).map((it, idx) => `
-          <div class="drop-item" data-idx="${idx}">
-            <div class="drop-left">
-              <img src="${it.imageUrl}" alt="">
-              <div style="min-width:0;">
-                <div class="drop-sku">${it.sku}</div>
-                <div class="drop-name">${it.name}</div>
-              </div>
-            </div>
-            ${it.isDotcomOnly ? '<span class="tag-dotcom">닷컴 ONLY</span>' : `<span class="tag-cat">${it.categoryName || "가전"}</span>`}
-          </div>
-        `).join("");
 
-        dropdown.querySelectorAll(".drop-item").forEach(el => {
-          el.onclick = () => addModel(items[el.dataset.idx]);
-        });
-      } catch {
-        dropdown.innerHTML = `<div class="drop-item"><span style="font-size:13px; color:#EA1917;">일시적인 통신 오류가 발생했습니다.</span></div>`;
+      try {
+        const data = await fetchJsonWithRetry(
+          `${PROXY_API}?action=search&q=${encodeURIComponent(q)}`,
+          { signal: ctrl.signal },
+          3
+        );
+        const items = data.items || [];
+        searchCache.set(cacheKey, items);
+        renderDropdownItems(items);
+      } catch (err) {
+        if (err.name === "AbortError") return; // 새 글자 입력으로 취소된 경우 무시
+        console.warn("Search error:", err);
+        dropdown.innerHTML = `
+          <div class="drop-item" style="cursor:default;">
+            <span style="font-size:13px; color:#EA1917;">사내망 연결이 지연되었습니다.</span>
+            <button type="button" class="retry-btn" onclick="retryCurrentSearch()">다시 시도</button>
+          </div>
+        `;
       }
+    }
+
+    function renderDropdownItems(items) {
+      if (!items.length) {
+        dropdown.innerHTML = `<div class="drop-item"><span style="font-size:13px; color:#666;">검색 결과가 없습니다. 모델명 앞자리를 확인해 주세요.</span></div>`;
+        dropdown.classList.add("open");
+        return;
+      }
+      dropdown.innerHTML = items.slice(0, 10).map((it, idx) => `
+        <div class="drop-item" data-idx="${idx}">
+          <div class="drop-left">
+            <img src="${it.imageUrl}" alt="">
+            <div style="min-width:0;">
+              <div class="drop-sku">${it.sku}</div>
+              <div class="drop-name">${it.name}</div>
+            </div>
+          </div>
+          ${it.isDotcomOnly ? '<span class="tag-dotcom">닷컴 ONLY</span>' : `<span class="tag-cat">${it.categoryName || "가전"}</span>`}
+        </div>
+      `).join("");
+      dropdown.classList.add("open");
+
+      dropdown.querySelectorAll(".drop-item").forEach(el => {
+        el.onclick = () => addModel(items[el.dataset.idx]);
+      });
     }
 
     async function addModel(item) {
@@ -402,17 +480,29 @@
       let specs = {};
 
       try {
-        if (db) {
+        // 1) 세션 스토리지 캐시 확인
+        const localCached = sessionStorage.getItem(`spec_${item.sku}`);
+        if (localCached) specs = JSON.parse(localCached);
+
+        // 2) Firebase 캐시 확인
+        if (Object.keys(specs).length === 0 && db) {
           const snap = await getDoc(doc(db, "lge_specs_cache", item.sku));
           if (snap.exists()) specs = snap.data().specs || {};
         }
 
+        // 3) 서버 조회 (3회 자동 재시도 적용)
         if (Object.keys(specs).length === 0) {
-          const res = await fetch(`${PROXY_API}?action=spec&path=${encodeURIComponent(item.urlPath)}&modelId=${encodeURIComponent(item.modelId || "")}`);
-          const data = await res.json();
+          const data = await fetchJsonWithRetry(
+            `${PROXY_API}?action=spec&path=${encodeURIComponent(item.urlPath)}&modelId=${encodeURIComponent(item.modelId || "")}`,
+            {},
+            3
+          );
           specs = data.specs || {};
-          if (db && Object.keys(specs).length > 0) {
-            setDoc(doc(db, "lge_specs_cache", item.sku), { ...item, specs, updatedAt: serverTimestamp() }).catch(() => {});
+          if (Object.keys(specs).length > 0) {
+            sessionStorage.setItem(`spec_${item.sku}`, JSON.stringify(specs));
+            if (db) {
+              setDoc(doc(db, "lge_specs_cache", item.sku), { ...item, specs, updatedAt: serverTimestamp() }).catch(() => {});
+            }
           }
         }
 
@@ -430,8 +520,10 @@
             }).catch(() => {});
           }
         }
-      } catch {
-        alert("스펙 데이터를 불러오지 못했습니다.");
+      } catch (err) {
+        console.warn("Spec load error:", err);
+        statusInfo.textContent = "스펙 로드 지연 (다시 선택해 주세요)";
+        alert("사내망 통신 지연으로 스펙을 불러오지 못했습니다. 한 번 더 선택해 주세요.");
       }
     }
 
@@ -441,15 +533,14 @@
       aiSummaryBox.style.display = "block";
       aiSummaryBox.innerHTML = "<strong>✨ 선택제품 AI 비교 요약 생성 중...</strong>";
       try {
-        const res = await fetch(`${PROXY_API}?action=ai`, {
+        const data = await fetchJsonWithRetry(`${PROXY_API}?action=ai`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             modelIds,
             category: selected[0].categoryName || "냉장고"
           })
-        });
-        const data = await res.json();
+        }, 2);
         if (data.summary && data.summary.trim()) {
           const parsedHtml = window.marked ? marked.parse(data.summary) : data.summary;
           aiSummaryBox.innerHTML = `<strong>✨ 선택제품 비교결과 요약</strong><div style="margin-top:8px;">${parsedHtml}</div>`;
@@ -534,14 +625,13 @@
       `;
     }
 
-    // URL 파라미터(?q=모델1,모델2) 접속 시 자동 세팅
     (async () => {
       const q = new URLSearchParams(window.location.search).get("q");
       if (!q) return;
       for (const sku of q.split(",").map(s => s.trim()).filter(Boolean).slice(0, 3)) {
         try {
-          const res = await fetch(`${PROXY_API}?action=search&q=${encodeURIComponent(sku)}`);
-          const { items = [] } = await res.json();
+          const data = await fetchJsonWithRetry(`${PROXY_API}?action=search&q=${encodeURIComponent(sku)}`, {}, 3);
+          const items = data.items || [];
           const target = items.find(i => i.sku.toUpperCase() === sku.toUpperCase()) || items[0];
           if (target) await addModel(target);
         } catch {}
