@@ -724,7 +724,7 @@
     <div class="hp-dialog" onclick="event.stopPropagation()">
         <div class="hp-header">
             <h1 id="hpModalTitle">우리집 구독 <b>홈 패키지</b></h1>
-            <span class="hp-ch" id="hpChannelBadge">강남</span>
+            <span class="hp-ch" id="hpChannelBadge">강남담당</span>
             <div class="hp-opt-tabs" id="hpOptTabs"></div>
             <label class="hp-modal-wed-toggle" id="hpModalWedToggle" title="혼수 고객 상담 시 체크하면 웨딩 패키지 혜택 비교가 활성화됩니다.">
                 <input type="checkbox" id="hpModalWeddingChk" onchange="toggleWeddingMode(this.checked)">
@@ -1579,11 +1579,11 @@
     function getHomeDB() {
         const models = (typeof HOME_PACKAGE_MODELS !== 'undefined') ? HOME_PACKAGE_MODELS : {};
         const cfg = (typeof HOME_PACKAGE_CONFIG !== 'undefined') ? HOME_PACKAGE_CONFIG : {
-            channel: '강남', groups: {}, rates: { '3': 0.01, '4': 0.015, '5': 0.02, '6': 0.02 },
+            channel: '강남담당', groups: {}, rates: { '3': 0.01, '4': 0.015, '5': 0.02, '6': 0.02 },
             order: { '리빙룸': [], '키친': [], '런드리룸': [] }, spots: {}, polys: { '리빙룸': [], '키친': [], '런드리룸': [] },
             label: { 'DIOS': '상냉장(DIOS)' }, floorplanImage: ''
         };
-        return { models, ...cfg };
+        return { models, ...cfg, channel: '강남담당' };
     }
 
     function hpGroupName(g) {
@@ -2237,7 +2237,7 @@
             wedRenderAll();
         } else {
             if (titleEl) titleEl.innerHTML = `우리집 구독 <b>홈 패키지</b>${optSuffix}`;
-            if (chEl) chEl.textContent = D.channel || '강남';
+            if (chEl) chEl.textContent = '강남담당';
             if (ruleEl) ruleEl.textContent = '같은 공간 3품목 1.0% · 4품목 1.5% · 5~6품목 2.0% │ 패키지별 독립 적용';
             if (homeView) homeView.style.display = 'grid';
             if (wedView) wedView.style.display = 'none';
