@@ -453,9 +453,13 @@
         #hpToast.warn { background: #b3261e; }
         #hpToast.info { background: #1d5fa8; }
 
-        /* 💍 웨딩 패키지 2단 시각화 보드 스타일 */
+        /* 💍 웨딩 패키지 2단 도면 시각화 보드 스타일 */
+        #pkgModalOverlay #wedSvg .spot.on .ring { filter: url(#wedGlow); }
         #pkgModalOverlay .wed-stage { padding: 18px; text-align: left; }
         #pkgModalOverlay .wed-slots-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+        #pkgModalOverlay .wed-stage-slots { margin: 0; padding: 12px 14px; border-top: 1px solid #eee; background: #fff; text-align: left; }
+        #pkgModalOverlay .wed-stage-plans-wrap { padding: 0 14px 14px; background: #fff; text-align: left; }
+        #pkgModalOverlay .wed-plans-title { font-size: 13.5px; font-weight: 800; color: #2b2b2b; margin-bottom: 6px; padding-top: 10px; border-top: 1px dashed #e5e0da; }
         @media (max-width: 900px) { #pkgModalOverlay .wed-slots-grid { grid-template-columns: 1fr; } }
         #pkgModalOverlay .wed-slot {
             border: 2px dashed #d8cfc6; border-radius: 14px; padding: 14px; background: #faf8f6;
@@ -768,16 +772,27 @@
             </div>
         </div>
 
-        <!-- 💍 웨딩 구독 패키지 2단 시각화 뷰 (혼수고객 선택 시 활성) -->
+        <!-- 💍 웨딩 구독 패키지 2단 신혼집 도면 시각화 뷰 (혼수고객 선택 시 활성) -->
         <div class="hp-wrap-2col" id="hpViewWedding" style="display:none;">
-            <div class="hp-card wed-stage">
-                <h3 style="font-size:16px; margin-bottom:12px;">💍 웨딩 구독 패키지 3품목 구성 & Top 5 선택</h3>
-                <div class="wed-slots-grid" id="wedSlotsGrid"></div>
-
-                <h3 style="font-size:15px; margin-top:6px; margin-bottom:8px;">📋 웨딩 플랜별 적용 혜택 안내 <span style="font-size:11.5px; font-weight:400; color:#777;">(고정형 카드 클릭 시 조합 자동 시연)</span></h3>
-                <div class="wed-plans-list" id="wedPlansList"></div>
-
-                <div class="wed-notice-bar" id="wedSalesNotice"></div>
+            <div class="hp-card hp-stage">
+                <div class="hp-stage-canvas">
+                    <div class="hp-stage-legend" id="wedStageLegend"></div>
+                    <img id="wedFloorImg" src="" alt="신혼집 웨딩 패키지 공간 배치도">
+                    <svg id="wedSvg" viewBox="0 0 1536 1152">
+                        <defs>
+                            <filter id="wedGlow" x="-50%" y="-50%" width="200%" height="200%">
+                                <feGaussianBlur stdDeviation="6" result="b"/>
+                                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                            </filter>
+                        </defs>
+                    </svg>
+                </div>
+                <div class="wed-slots-grid wed-stage-slots" id="wedSlotsGrid"></div>
+                <div class="wed-stage-plans-wrap">
+                    <div class="wed-plans-title">📋 웨딩 플랜별 적용 혜택 & 원클릭 시연 <span style="font-size:11.5px; font-weight:400; color:#777;">(플랜 카드 클릭 시 도면 위 3품목 자동 배치)</span></div>
+                    <div class="wed-plans-list" id="wedPlansList"></div>
+                    <div class="wed-notice-bar" id="wedSalesNotice"></div>
+                </div>
             </div>
 
             <div class="hp-card">
@@ -2105,6 +2120,13 @@
         if (floorImg && !floorImg.getAttribute('src') && D.floorplanImage) {
             floorImg.src = D.floorplanImage;
         }
+        const wedImg = document.getElementById('wedFloorImg');
+        const wedSrc = (typeof WEDDING_PACKAGE_CONFIG !== 'undefined' && WEDDING_PACKAGE_CONFIG.floorplanImage)
+            ? WEDDING_PACKAGE_CONFIG.floorplanImage
+            : (D.floorplanImage || '');
+        if (wedImg && !wedImg.getAttribute('src') && wedSrc) {
+            wedImg.src = wedSrc;
+        }
     }
 
     function openStandalonePackageModal() {
@@ -2192,6 +2214,7 @@
     }
 
     function renderModalHeaderAndViews() {
+        ensureFloorplanLoaded();
         const optTabs = document.getElementById('hpOptTabs');
         if (optTabs) {
             if (!hpStandaloneMode && optionPkgAnalysis && optionPkgAnalysis.length > 0) {
@@ -2770,6 +2793,171 @@
         wedRenderAll();
     }
 
+    function isWedStanbyMe(item) {
+        if (!item) return false;
+        const code = String(item.token || item.model || item.pattern || '').toUpperCase();
+        return code.startsWith('32LX6');
+    }
+
+    function wedApplyBestPickDemo() {
+        if (typeof WEDDING_PACKAGE_MODELS === 'undefined' || typeof WEDDING_PACKAGE_CONFIG === 'undefined') return;
+        const demoCombo = { 'TV': 'OLED77C6Q*', '냉장고': 'D646GBB041.CKOR', '세탁기': 'WA2525TAP6R.AKOR' };
+        ['TV', '냉장고', '세탁기'].forEach(cat => {
+            const pat = demoCombo[cat];
+            const mInfo = WEDDING_PACKAGE_MODELS[pat];
+            if (!mInfo) return;
+            const cleanCode = pat.replace('*', '').split('.')[0];
+            wedSimSlots[cat] = { cat, model: pat, pattern: pat, detail: mInfo[1] || '', token: cleanCode };
+        });
+        wedRenderAll();
+        const bp = WEDDING_PACKAGE_CONFIG.bestPick || { name: '웨딩 BEST-PICK 플랜', rate: 0.03 };
+        hpShowToast(`적용 혜택 : ${bp.name} (${(bp.rate * 100).toFixed(1)}%) 인기 조합을 시연합니다.`, 'info');
+    }
+
+    function wedSpotClick(spotKey) {
+        const cat = (spotKey === '스바미2') ? 'TV' : spotKey;
+        const info = getCurrentModalOptionInfo();
+        const defaultTop1 = {
+            'TV': 'OLED77C6Q*',
+            '스바미2': '32LX6BPGA*',
+            '냉장고': 'D646GBB041.CKOR',
+            '세탁기': 'WA2525TAP6R.AKOR'
+        };
+        const matchSpotType = (item) => {
+            if (!item) return false;
+            if (spotKey === '스바미2') return isWedStanbyMe(item);
+            if (spotKey === 'TV') return !isWedStanbyMe(item);
+            return true;
+        };
+
+        const cur = wedSimSlots[cat];
+        if (cur && matchSpotType(cur)) {
+            wedRemoveSlot(cat);
+            return;
+        }
+
+        // 현재 견적 안에 해당 스팟 종류의 일시불 모델이 있으면 우선 전환 시연
+        const cashList = (info && info.cashWedByCat && info.cashWedByCat[cat]) ? info.cashWedByCat[cat] : [];
+        const cashMatch = cashList.find(matchSpotType);
+        if (!cur && cashMatch) {
+            wedSimSlots[cat] = { ...cashMatch, isSub: true };
+            wedRenderAll();
+            hpShowToast(`${cat} 보유 일시불 모델을 구독으로 전환해 시연합니다.`, 'info');
+            return;
+        }
+
+        // 현재 견적 안에 원래 있던 구독 모델로 되돌릴 수 있으면 우선 복원
+        const subList = (info && info.subWedByCat && info.subWedByCat[cat]) ? info.subWedByCat[cat] : [];
+        const subMatch = subList.find(matchSpotType);
+        if (subMatch) {
+            wedSimSlots[cat] = { ...subMatch };
+            wedRenderAll();
+            return;
+        }
+
+        wedPickModel(cat, defaultTop1[spotKey]);
+    }
+
+    function wedDrawSvg(evalRes) {
+        const svg = document.getElementById('wedSvg');
+        if (!svg || typeof WEDDING_PACKAGE_CONFIG === 'undefined') return;
+        const cfg = WEDDING_PACKAGE_CONFIG;
+        if (cfg.viewBox) svg.setAttribute('viewBox', cfg.viewBox);
+
+        const info = getCurrentModalOptionInfo();
+        const cats = ['TV', '냉장고', '세탁기'];
+        const cashByCat = {};
+        cats.forEach(cat => {
+            if (!wedSimSlots[cat] && info && info.cashWedByCat[cat] && info.cashWedByCat[cat][0]) {
+                cashByCat[cat] = info.cashWedByCat[cat][0];
+            }
+        });
+        const hasAnyCash = Object.keys(cashByCat).length > 0;
+
+        // 신혼집 도면 좌측 상단 미니 범례
+        const legEl = document.getElementById('wedStageLegend');
+        if (legEl) {
+            legEl.innerHTML =
+                `<span class="hp-leg-item"><span class="hp-leg-dot" style="background:#19d35d;"></span>구독 적용</span>` +
+                `<span class="hp-leg-item"><span class="hp-leg-dot" style="background:#64748b;"></span>3품목 미만</span>` +
+                (hasAnyCash ? `<span class="hp-leg-item" style="color:#b45309;"><span class="hp-leg-dot" style="background:#f59e0b;"></span>일시불 보유 (도면 클릭 시 구독전환)</span>` : '');
+        }
+
+        svg.querySelectorAll('.dyn').forEach(e => e.remove());
+        const NS = 'http://www.w3.org/2000/svg';
+
+        // 1) 거실 / 주방 / 세탁실 공간 영역 하이라이트
+        cats.forEach(cat => {
+            const hasSub = !!wedSimSlots[cat];
+            const hasCash = !!cashByCat[cat];
+            const roomCls = evalRes.matched ? 'ok' : ((hasSub || hasCash) ? 'part' : '');
+            ((cfg.polys && cfg.polys[cat]) || []).forEach(poly => {
+                const p = document.createElementNS(NS, 'polygon');
+                p.setAttribute('points', poly.map(pt => pt.join(',')).join(' '));
+                p.setAttribute('class', 'dyn room ' + roomCls);
+                svg.appendChild(p);
+            });
+        });
+
+        // 2) TV / 스바미2 Max / 냉장고 / 세탁기 4개 가전 스팟 점등
+        const spots = cfg.spots || {
+            'TV': [378, 524],
+            '스바미2': [542, 510],
+            '냉장고': [688, 482],
+            '세탁기': [1276, 580]
+        };
+
+        Object.entries(spots).forEach(([spotKey, [x, y]]) => {
+            const cat = (spotKey === '스바미2') ? 'TV' : spotKey;
+            const cur = wedSimSlots[cat];
+            const cashCand = cashByCat[cat];
+
+            let isActive = false;
+            let isCash = false;
+            if (spotKey === 'TV') {
+                isActive = !!(cur && !isWedStanbyMe(cur));
+                isCash = !!(!cur && cashCand && !isWedStanbyMe(cashCand));
+            } else if (spotKey === '스바미2') {
+                isActive = !!(cur && isWedStanbyMe(cur));
+                isCash = !!(!cur && cashCand && isWedStanbyMe(cashCand));
+            } else {
+                isActive = !!cur;
+                isCash = !!(!cur && cashCand);
+            }
+
+            let cls = 'dyn spot';
+            if (isActive) cls += ' on' + (!evalRes.matched ? ' out' : '');
+            else if (isCash) cls += ' cash-cand';
+
+            const baseTitle = (spotKey === '스바미2') ? '스바미2 Max' : spotKey;
+            let tipLabel = baseTitle;
+            if (isActive && cur) {
+                const shortModel = String(cur.model || '').split('.')[0];
+                tipLabel = shortModel || baseTitle;
+            } else if (isCash) {
+                tipLabel = `${(spotKey === '스바미2') ? '스바미2' : spotKey}(구독전환)`;
+            }
+
+            const tipY = (spotKey === '냉장고') ? (y - 46) : (y - 40);
+            const el = document.createElementNS(NS, 'g');
+            el.setAttribute('class', cls);
+            el.innerHTML = `<circle class="hit" cx="${x}" cy="${y}" r="40"/><circle class="ring" cx="${x}" cy="${y}" r="31"/><circle class="core" cx="${x}" cy="${y}" r="9.5"/><text class="tip" x="${x}" y="${tipY}" text-anchor="middle">${escapeHtmlStr(tipLabel)}</text>`;
+            el.onclick = () => wedSpotClick(spotKey);
+            svg.appendChild(el);
+        });
+
+        // 3) 3품목 성립 완료 시 도면 상단 플랜 배지 점등
+        if (evalRes.matched) {
+            const [bx, by] = cfg.badgePos || [795, 66];
+            const txt = `💍 ${evalRes.name} · ${(evalRes.rate * 100).toFixed(1)}%`;
+            const w = txt.length * 21 + 48;
+            const b = document.createElementNS(NS, 'g');
+            b.setAttribute('class', 'dyn badge');
+            b.innerHTML = `<rect x="${bx - w / 2}" y="${by - 26}" width="${w}" height="52" rx="22" fill="#a50034" filter="url(#wedGlow)"/><text x="${bx}" y="${by + 9}" text-anchor="middle">${escapeHtmlStr(txt)}</text>`;
+            svg.appendChild(b);
+        }
+    }
+
     function wedRenderAll() {
         if (typeof WEDDING_PACKAGE_MODELS === 'undefined' || typeof WEDDING_PACKAGE_CONFIG === 'undefined') return;
         const cats = ['TV', '냉장고', '세탁기'];
@@ -2833,11 +3021,12 @@
             }).join('');
         }
 
-        // 2) 판정 계산
+        // 2) 판정 계산 및 신혼집 도면 점등 렌더링
         const tvArr = wedSimSlots['TV'] ? [wedSimSlots['TV']] : [];
         const refArr = wedSimSlots['냉장고'] ? [wedSimSlots['냉장고']] : [];
         const washArr = wedSimSlots['세탁기'] ? [wedSimSlots['세탁기']] : [];
         const evalRes = evaluateWeddingPlan(tvArr, refArr, washArr);
+        wedDrawSvg(evalRes);
 
         // 3) 플랜별 적용 혜택 카드 4종
         const plansEl = document.getElementById('wedPlansList');
@@ -2856,10 +3045,10 @@
             const bp = WEDDING_PACKAGE_CONFIG.bestPick;
             const bpMatched = evalRes.matched && !evalRes.isFixed;
             const bpBadge = bpMatched ? `<span class="wed-plan-badge">적용 혜택</span>` : '';
-            const bpCard = `<div class="wed-plan-card ${bpMatched ? 'matched' : ''}" style="cursor:default;">
+            const bpCard = `<div class="wed-plan-card ${bpMatched ? 'matched' : ''}" onclick="wedApplyBestPickDemo()">
                 <div class="wed-plan-top"><span class="wed-plan-name">${bpBadge}${escapeHtmlStr(bp.name)} <span style="font-size:11.5px;font-weight:600;color:#666;">(${escapeHtmlStr(bp.subTitle)})</span></span><span class="wed-plan-rate">${(bp.rate * 100).toFixed(1)}%</span></div>
                 <div style="font-size:12px;color:#555;">${escapeHtmlStr(bp.desc)}</div>
-                <div class="wed-plan-combo">상단 Top 5 인기모델 자유 조합 시 자동 적용</div>
+                <div class="wed-plan-combo">상단 Top 5 인기모델 자유 조합 (클릭 시 Top 1 조합 시연)</div>
                 <div style="font-size:11px;color:#777;margin-top:3px;">${escapeHtmlStr(bp.monthlyInfo)}</div>
             </div>`;
             plansEl.innerHTML = fixedCards + bpCard;
