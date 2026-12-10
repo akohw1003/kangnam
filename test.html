@@ -3,27 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>고객맞춤플래너 통합 대시보드 v2.2 (라이프스타일/웨딩 상시진단)</title>
+    <title>고객맞춤플래너 통합 대시보드 v2.2</title>
     
-    <script src="lifestyle_data.js"></script>
     <script src="manager_data.js"></script>
     <script src="care_data.js"></script>
-    <script src="wedding_data.js"></script>
+    <script src="home_package_data.js"></script>
+    <script src="wedding_package_data.js"></script>
 
     <style>
         /* =========================================================
            💻 화면(스크린) 레이아웃 기본 CSS
            ========================================================= */
-        :root {
-            --ls-bg: #f4f7fb; --ls-card: #ffffff; --ls-ink: #2b3a4a; --ls-sub: #7a8aa0;
-            --ls-ok: #2ec38b; --ls-ok-bg: #e9fbf3; --ls-ok-bd: #bff0da;
-            --ls-near: #f7a23b; --ls-near-bg: #fff6e8;
-            --ls-coral: #f2607a; --ls-coral-bg: #ffeef0;
-            --ls-red: #e0526b; --ls-red-bg: #ffe9ec; --ls-red-bd: #f6c2cc;
-            --ls-off: #c3ccd8; --ls-off-bg: #eef1f6; --ls-off-txt: #9aa6b5; --ls-off-bd: #e2e7ee;
-            --ls-brand: #5b7cfa; --ls-brand2: #8a63f4; --ls-line: #dbe2ec;
-        }
-
         body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; color: #333; font-size: 14px; }
         .container { display: flex; gap: 20px; max-width: 1900px; margin: 0 auto; align-items: flex-start; }
         .right-column { flex: 1; display: flex; flex-direction: column; gap: 20px; position: sticky; top: 20px; }
@@ -84,7 +74,9 @@
         .print-toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
         .btn-print { background-color: #2c3e50; color: #fff; border: none; padding: 10px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 13px; transition: 0.2s; }
         .btn-print-secondary { background-color: #5f6b77; } .btn-planner { background-color: #0f766e; } .btn-planner:hover { background-color: #0d5c56; }
-        .btn-bath { background-color: #dc2626; } .btn-bath:hover { background-color: #b91c1c; } /* 추가된 빨간색 버튼 스타일 */
+	.btn-bath { background-color: #dc2626; } .btn-bath:hover { background-color: #b91c1c; } /* 추가된 빨간색 버튼 스타일 */
+	.btn-consulting { background-color: #6366f1; } .btn-consulting:hover { background-color: #4f46e5; } /* 가전 공간 컨설팅 버튼 스타일 (보라색) */
+	.btn-compare { background-color: #0284c7; } .btn-compare:hover { background-color: #0369a1; } /* 제품 비교 버튼 스타일 (스카이블루) */
         
         .app-meta { margin-top: 10px; font-size: 12px; color: #111827; text-align: right; font-weight: bold; }
         .security-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); display: flex; align-items: center; justify-content: center; z-index: 9999; }
@@ -119,126 +111,311 @@
         .highlight-yellow td.subscription-dominant-cell { background-color: #d9f0d9 !important; color: #1f6b2a !important; }
         .gap-row td.subscription-dominant-cell { background-color: #eaf7ea !important; color: #1f6b2a !important; }
 
-        /* =========================================================
-           ✨ [웨딩 패키지 AI 진단 배너] 전용 스타일
-           ========================================================= */
-        .wedding-toggle-label { margin-left: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; background: #fff0f3; border: 1px solid #a50034; color: #a50034; padding: 6px 12px; border-radius: 6px; font-weight: bold; font-size: 13px; transition: 0.2s; user-select: none; }
-        .wedding-toggle-label:hover { background: #ffe3e8; }
-        .wedding-toggle-label input[type="checkbox"] { cursor: pointer; width: 16px; height: 16px; accent-color: #a50034; }
-        
-        #quoteTable:not(.show-wedding-banner) tr.wedding-banner-row.only-wedding { display: none !important; }
-        #quoteTable.show-wedding-banner .wedding-target { background-color: #ffe3e8; color: #a50034; padding: 2px 6px; border-radius: 4px; font-weight: 800; display: inline-block; margin-bottom: 2px; box-shadow: 0 0 0 1px #ffc1cf inset; }
-        
-        .wedding-banner-row td { padding: 10px 8px !important; vertical-align: middle !important; text-align: center !important; line-height: 1.4 !important; font-size: 12.5px !important; border-bottom: 2px solid #2c3e50 !important; box-shadow: none !important; transition: 0.2s; }
-        .wedding-banner-row td:hover { filter: brightness(0.96); }
-        .wedding-banner-row td.label-cell { background-color: #ffe3e8 !important; color: #a50034 !important; font-size: 13.5px !important; font-weight: 800 !important; letter-spacing: -0.5px; pointer-events: none; filter: none; }
-        
-        .banner-title { font-size: 13.5px; font-weight: 800; margin-bottom: 3px; display: block; }
-        .banner-desc { font-size: 11.5px; line-height: 1.35; font-weight: 600; }
-        .banner-success { background-color: #d1e7dd !important; color: #0f5132 !important; border: 2px solid #198754 !important; }
-        .banner-tip-sub { background-color: #cff4fc !important; color: #055160 !important; border: 2px solid #0dcaf0 !important; }
-        .banner-tip-model { background-color: #fff3cd !important; color: #664d03 !important; border: 2px solid #ffc107 !important; }
-        .banner-normal { background-color: #f8f9fa !important; color: #6c757d !important; border: 1px solid #dee2e6 !important; }
 
         /* =========================================================
-           🎁 [라이프스타일 패키지 AI 진단] 전용 디자인 CSS
+           🏠💍 홈패키지 / 웨딩패키지 감지 음영 및 시각화 모달 CSS
            ========================================================= */
-        .lifestyle-toggle-label { margin-left: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; background: #eef2f5; border: 1px solid #0056b3; color: #0056b3; padding: 6px 12px; border-radius: 6px; font-weight: bold; font-size: 13px; transition: 0.2s; user-select: none; }
-        .lifestyle-toggle-label:hover { background: #e2eaf3; }
-        .lifestyle-toggle-label input[type="checkbox"] { cursor: pointer; width: 16px; height: 16px; accent-color: #0056b3; }
-        
-        #quoteTable:not(.show-lifestyle-banner) tr.lifestyle-banner-row { display: none !important; }
+        .result-toolbar { align-items: center; flex-wrap: wrap; }
+        .btn-wedding-toggle {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: #ffffff; color: #475569; border: 1px solid #cbd5e1;
+            border-radius: 6px; padding: 7px 12px; font-size: 12px; font-weight: 700;
+            cursor: pointer; user-select: none; transition: 0.18s;
+        }
+        .btn-wedding-toggle:hover { background: #fff1f2; border-color: #fda4af; color: #9f1239; }
+        .btn-wedding-toggle.active { background: #fff1f2; border-color: #e11d48; color: #9f1239; box-shadow: 0 1px 3px rgba(225,29,72,0.12); }
+        .btn-wedding-toggle input { margin: 0; cursor: pointer; accent-color: #a50034; width: 14px; height: 14px; }
 
-        #quoteTable.show-lifestyle-banner .lifestyle-target { background-color: #e0e7ff; color: #3730a3; padding: 3px 6px; border-radius: 4px; font-weight: 900; display: inline-block; margin-bottom: 2px; box-shadow: 0 0 0 1.5px #a5b4fc inset; }
-        
-        .lifestyle-badge { display: inline-block; padding: 4px 8px; border-radius: 12px; font-weight: 800; font-size: 13px; margin-bottom: 4px; }
-        .lifestyle-badge.ok { background-color: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; transition: 0.2s; }
-        .lifestyle-badge.ok:hover { background-color: #c0d9ce; }
-        .lifestyle-badge.near { background-color: #cff4fc; color: #055160; border: 1px solid #b6effb; transition: 0.2s; }
-        .lifestyle-badge.near:hover { background-color: #bceaf4; }
-        .lifestyle-badge.coral { background-color: #fff3cd; color: #664d03; border: 1px solid #ffecb5; transition: 0.2s; }
-        .lifestyle-badge.coral:hover { background-color: #ffeba1; }
-        .lifestyle-tip { font-size: 11.5px; font-weight: 600; line-height: 1.3; color: #0056b3; text-decoration: underline; margin-top: 4px; transition: 0.2s; }
-        .lifestyle-tip:hover { color: #003d82; }
+        /* 모델명 셀 내 초간단 패키지 가이드 배지 */
+        #quoteTable td.model-cell .pkg-guide-wrap {
+            display: flex !important; flex-direction: column !important; align-items: flex-start !important;
+            gap: 4px !important; margin: 0 0 7px 0 !important; padding: 0 0 6px 0 !important;
+            border-bottom: 1px dashed #cbd5e1 !important; white-space: normal !important;
+        }
+        #quoteTable td.model-cell .pkg-guide-badge,
+        #quoteTable th .th-pkg-badge {
+            display: inline-flex !important; align-items: center !important; gap: 4px !important;
+            padding: 2px 8px !important; border-radius: 5px !important;
+            font-size: 11.5px !important; font-weight: 700 !important; line-height: 1.4 !important;
+            white-space: normal !important; word-break: keep-all !important; letter-spacing: -0.3px !important;
+            cursor: pointer !important; transition: transform 0.12s, filter 0.12s !important;
+            text-align: left !important; max-width: 100% !important; box-sizing: border-box !important;
+        }
+        #quoteTable td.model-cell .pkg-guide-badge:hover,
+        #quoteTable th .th-pkg-badge:hover { filter: brightness(0.96); transform: translateY(-0.5px); }
+
+        #quoteTable td.model-cell .pkg-badge-ok, #quoteTable th .pkg-badge-ok {
+            background-color: #dcfce7 !important; color: #166534 !important; border: 1px solid #86efac !important;
+        }
+        #quoteTable td.model-cell .pkg-badge-convert, #quoteTable th .pkg-badge-convert {
+            background-color: #fef3c7 !important; color: #92400e !important; border: 1px solid #fcd34d !important;
+        }
+        #quoteTable td.model-cell .pkg-badge-part, #quoteTable th .pkg-badge-part {
+            background-color: #f1f5f9 !important; color: #334155 !important; border: 1px solid #cbd5e1 !important;
+        }
+        #quoteTable td.model-cell .pkg-badge-wed-ok, #quoteTable th .pkg-badge-wed-ok {
+            background-color: #ffe4e6 !important; color: #9f1239 !important; border: 1px solid #fda4af !important;
+        }
+        #quoteTable td.model-cell .pkg-badge-wed-convert, #quoteTable th .pkg-badge-wed-convert {
+            background-color: #fdf2f8 !important; color: #9d174d !important; border: 1px dashed #f472b6 !important;
+        }
+        #quoteTable td.model-cell .pkg-badge-wed-part, #quoteTable th .pkg-badge-wed-part {
+            background-color: #fff1f2 !important; color: #881337 !important; border: 1px solid #fecdd3 !important;
+        }
+
+        /* 모델명 숨기기 시 헤더 아래 미니 배지 노출 */
+        .th-pkg-mini { display: none; margin-top: 4px; }
+        #quoteTable.hide-model-row th .th-pkg-mini { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+
+        /* 모델명 줄 단위 은은한 음영 */
+        #quoteTable td.model-cell .pkg-lines-block { white-space: pre !important; }
+        #quoteTable td.model-cell .pkg-line {
+            display: inline-block; border-radius: 4px; padding: 0px 6px; margin: 0.5px -6px;
+            cursor: pointer; transition: background-color 0.15s;
+        }
+        #quoteTable td.model-cell .pkg-line-home-sub {
+            background-color: rgba(37, 99, 235, 0.09) !important;
+            border-left: 2.5px solid #60a5fa !important; padding-left: 5px;
+        }
+        #quoteTable td.model-cell .pkg-line-home-sub:hover { background-color: rgba(37, 99, 235, 0.18) !important; }
+        #quoteTable td.model-cell .pkg-line-wed-sub {
+            background-color: rgba(165, 0, 52, 0.09) !important;
+            border-left: 2.5px solid #d0335c !important; padding-left: 5px;
+        }
+        #quoteTable td.model-cell .pkg-line-wed-sub:hover { background-color: rgba(165, 0, 52, 0.17) !important; }
+        #quoteTable td.model-cell .pkg-line-cash {
+            background-color: rgba(217, 119, 6, 0.08) !important;
+            border-left: 2.5px dashed #f59e0b !important; padding-left: 5px;
+        }
+        #quoteTable td.model-cell .pkg-line-cash:hover { background-color: rgba(217, 119, 6, 0.16) !important; }
+
+        /* 인쇄 모드 진입 시(자동 줌 계산 포함) 패키지 배지 및 음영 완전 숨김 */
+        body.print-estimate .pkg-guide-wrap, body.print-all .pkg-guide-wrap,
+        body.print-estimate .th-pkg-mini, body.print-all .th-pkg-mini { display: none !important; }
+        body.print-estimate #quoteTable td.model-cell .pkg-line,
+        body.print-all #quoteTable td.model-cell .pkg-line {
+            background: transparent !important; background-color: transparent !important;
+            border: none !important; padding: 0 !important; margin: 0 !important;
+        }
 
         /* =========================================================
-           🎁 [상세 분석 팝업 (Modal)] 전용 디자인 CSS 통합 (공통사용)
+           🏠 사내 홈패키지 / 웨딩패키지 시각화 팝업 창 CSS (Scoped)
            ========================================================= */
-        #lsModalOverlay, #wdModalOverlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); display: none; align-items: center; justify-content: center; z-index: 10000; padding: 20px; }
-        .ls-modal-content { background: var(--ls-bg); width: 100%; max-width: 1160px; max-height: 95vh; overflow-y: auto; border-radius: 20px; padding: 0; position: relative; font-family: 'Malgun Gothic', sans-serif; color: var(--ls-ink); text-align: left; }
-        .ls-modal-close { position: absolute; top: 15px; right: 20px; font-size: 28px; cursor: pointer; color: #555; opacity: 0.8; transition: 0.2s; z-index: 10001; }
-        .ls-modal-close:hover { opacity: 1; color: #000; }
-        
-        .ls-wrap { padding: 40px 30px 30px; }
-        .ls-card { background: var(--ls-card); border-radius: 20px; padding: 22px; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(43,58,74,.06); }
-        .ls-card h2 { font-size: 16px; margin: 0 0 14px; display: flex; align-items: center; gap: 8px; border: none; padding: 0; color: var(--ls-ink); }
-        .ls-search-box { position: relative; }
-        #lsModelInput { width: 100%; padding: 14px 16px; font-size: 15px; border: 2px solid #e6ecf5; border-radius: 14px; outline: none; box-sizing: border-box; }
-        #lsModelInput:focus { border-color: var(--ls-brand); }
-        .ls-dropdown { position: absolute; left: 0; right: 0; top: 56px; background: #fff; z-index: 20; border: 1px solid #e6ecf5; border-radius: 14px; box-shadow: 0 10px 30px rgba(43,58,74,.12); max-height: 280px; overflow-y: auto; display: none; }
-        .ls-dropdown.show { display: block; }
-        .ls-dd-item { padding: 11px 16px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
-        .ls-dd-item:hover { background: #f4f7ff; }
-        .ls-dd-item .cat { color: var(--ls-sub); font-size: 12.5px; background: #eef2fa; padding: 2px 9px; border-radius: 20px; white-space: nowrap; }
-        .ls-dd-add { padding: 12px 16px; cursor: pointer; font-size: 14px; color: var(--ls-coral); font-weight: bold; background: var(--ls-coral-bg); border-top: 1px solid #f6d5dc; }
-        .ls-dd-add:hover { background: #ffe2e7; }
-        .ls-dd-note { padding: 9px 16px; color: var(--ls-sub); font-size: 12.5px; background: #fafbfe; }
-        .ls-dd-more { padding: 10px 16px; color: var(--ls-sub); font-size: 12.5px; text-align: center; background: #fafbfe; }
-        .ls-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-        .ls-chip { background: #eef2fa; border-radius: 20px; padding: 7px 12px; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
-        .ls-chip b { color: var(--ls-brand); }
-        .ls-chip.warn { background: var(--ls-red-bg); border: 1px solid var(--ls-red-bd); }
-        .ls-chip.warn b { color: var(--ls-red); }
-        .ls-chip .x { cursor: pointer; color: var(--ls-sub); font-weight: bold; }
-        .ls-chip .x:hover { color: #e05a5a; }
-        .ls-alert { margin-top: 14px; background: var(--ls-coral-bg); border: 1px solid #f6d5dc; border-radius: 14px; padding: 13px 16px; font-size: 13.5px; color: var(--ls-red); display: none; }
-        .ls-alert.show { display: block; }
-        .ls-alert b { color: var(--ls-coral); }
-        .ls-alert .tags { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
-        .ls-alert .rtag { background: #fff; border: 1px solid var(--ls-red-bd); color: var(--ls-red); padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
-        .ls-cats { display: flex; flex-wrap: wrap; gap: 8px; }
-        .ls-tag { padding: 6px 13px; border-radius: 20px; font-size: 13px; font-weight: bold; border: 1.5px solid transparent; display: inline-block; }
-        .ls-tag.on { background: var(--ls-ok-bg); color: var(--ls-ok); border-color: var(--ls-ok-bd); }
-        .ls-tag.off { background: var(--ls-off-bg); color: var(--ls-off-txt); border-color: var(--ls-off-bd); }
-        .ls-tag.sm { font-size: 12px; padding: 4px 10px; }
-        .ls-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; padding: 12px 16px; background: #fafbfe; border-radius: 12px; margin-bottom: 16px; font-size: 12.5px; color: var(--ls-sub); }
-        .ls-legend .grp { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
-        .ls-legend .li { display: flex; align-items: center; gap: 6px; }
-        .ls-legend .divider { width: 1px; align-self: stretch; min-height: 18px; background: #dbe2ec; margin: 0 4px; }
-        .ls-legend .right { margin-left: auto; display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
-        .ls-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
-        .ls-dot.g { background: var(--ls-ok); } .ls-dot.o { background: var(--ls-near); } .ls-dot.c { background: var(--ls-coral); } .ls-dot.gy { background: var(--ls-off); } .ls-dot.r { background: var(--ls-red); }
-        .ls-dot.b { background: #0d6efd; } /* 블루(구독전환 필요) 뱃지용 */
-        
-        .ls-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-        .ls-pcard { background: #fbfcfe; border: 1px solid #eef1f6; border-radius: 16px; padding: 16px 17px; border-top: 5px solid var(--ls-off); position: relative; }
-        .ls-pcard.ok { border-top-color: var(--ls-ok); }
-        .ls-pcard.near { border-top-color: var(--ls-near); }
-        .ls-pcard.coral { border-top-color: var(--ls-coral); }
-        .ls-pcard.off { border-top-color: var(--ls-off); }
-        .ls-pcard.combo { border: 2px solid var(--ls-red); box-shadow: 0 0 0 3px rgba(224,82,107,.08); }
-        .ls-pcard.reco { box-shadow: 0 0 0 3px rgba(91,124,250,.12); }
-        .ls-pcard.blue { border-top-color: #0d6efd; box-shadow: 0 0 0 3px rgba(13,110,253,.12); }
-        .ls-pc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-        .ls-pname { font-weight: bold; font-size: 15px; line-height: 1.3; }
-        .ls-pfull { font-size: 11px; color: var(--ls-sub); margin-top: 3px; line-height: 1.3; }
-        .ls-prate { font-size: 12.5px; color: var(--ls-brand); font-weight: bold; margin: 9px 0 11px; }
-        .ls-pc-req-label { font-size: 11.5px; color: var(--ls-sub); margin-bottom: 6px; font-weight: bold; }
-        .ls-badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-        .ls-badge { font-size: 12.5px; font-weight: bold; padding: 6px 12px; border-radius: 20px; white-space: nowrap; display: inline-block; }
-        .ls-badge.ok { background: var(--ls-ok); color: #fff; }
-        .ls-badge.near { background: var(--ls-near); color: #fff; }
-        .ls-badge.coral { background: var(--ls-coral); color: #fff; }
-        .ls-badge.off { background: #dbe2ec; color: var(--ls-sub); }
-        .ls-badge.reco { background: var(--ls-brand); color: #fff; }
-        .ls-badge.combo { background: #fff; color: var(--ls-red); border: 1px solid var(--ls-red-bd); }
-        .ls-badge.blue { background: #0d6efd; color: #fff; }
-        .ls-err { color: #e05a5a; font-size: 14px; }
+        #pkgModalOverlay {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75);
+            display: none; align-items: center; justify-content: center;
+            z-index: 10000; padding: 16px; box-sizing: border-box;
+        }
+        #pkgModalOverlay * { box-sizing: border-box; }
+        #pkgModalOverlay .hp-dialog {
+            width: 100%; max-width: 1760px; max-height: 94vh; overflow-y: auto;
+            background: #f6f2ee; color: #2b2b2b; border-radius: 16px;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.38); position: relative;
+            font-family: 'Pretendard','Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif;
+        }
+        #pkgModalOverlay .hp-header {
+            display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+            padding: 12px 20px; background: #fff; border-bottom: 1px solid #e6dfd8;
+            position: sticky; top: 0; z-index: 30;
+        }
+        #pkgModalOverlay .hp-header h1 { margin: 0; font-size: 19px; color: #2b2b2b; }
+        #pkgModalOverlay .hp-header h1 b { color: #a50034; }
+        #pkgModalOverlay .hp-ch { background: #a50034; color: #fff; border-radius: 14px; padding: 3px 11px; font-size: 12.5px; font-weight: 700; }
+        #pkgModalOverlay .hp-opt-tabs, #pkgModalOverlay .hp-mode-tabs { display: inline-flex; gap: 5px; align-items: center; margin-left: 6px; }
+        #pkgModalOverlay .hp-opt-btn {
+            border: 1px solid #d8cfc6; background: #faf8f6; color: #444; border-radius: 8px;
+            padding: 5px 11px; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+        }
+        #pkgModalOverlay .hp-opt-btn.active { background: #2c3e50; border-color: #2c3e50; color: #fff; }
+        #pkgModalOverlay .hp-mode-btn {
+            border: 1.5px solid #d8cfc6; background: #fff; color: #444; border-radius: 999px;
+            padding: 5px 13px; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+        }
+        #pkgModalOverlay .hp-mode-btn.active-home { background: #1d5fa8; border-color: #1d5fa8; color: #fff; }
+        #pkgModalOverlay .hp-mode-btn.active-wed { background: #a50034; border-color: #a50034; color: #fff; }
+        #pkgModalOverlay .hp-rule { margin-left: auto; font-size: 12px; color: #666; }
+        #pkgModalOverlay .hp-close-btn {
+            border: 1px solid #d8cfc6; background: #f8f5f2; color: #333; border-radius: 8px;
+            padding: 6px 13px; font-size: 13px; font-weight: 700; cursor: pointer; margin-left: 8px;
+        }
+        #pkgModalOverlay .hp-close-btn:hover { background: #e9e2dc; }
+
+        #pkgModalOverlay .hp-wrap {
+            display: grid; grid-template-columns: 330px 1fr 340px; gap: 14px;
+            padding: 14px; max-width: 1760px; margin: auto; align-items: start;
+        }
+        @media (max-width: 1220px) {
+            #pkgModalOverlay .hp-wrap { grid-template-columns: 1fr; }
+            #pkgModalOverlay .hp-rule { width: 100%; margin-left: 0; order: 10; }
+        }
+        #pkgModalOverlay .hp-card { background: #fff; border-radius: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.06); padding: 14px; }
+        #pkgModalOverlay .hp-card h3 { margin: 0 0 10px; font-size: 15px; color: #2b2b2b; border: none; padding: 0; }
+        #pkgModalOverlay .hp-search { position: relative; }
+        #pkgModalOverlay .hp-search input { width: 100%; padding: 10px 12px; border: 1.5px solid #d8cfc6; border-radius: 10px; font-size: 13.5px; font-family: inherit; }
+        #pkgModalOverlay .hp-search input:focus { outline: none; border-color: #a50034; }
+        #pkgModalOverlay .hp-sug {
+            position: absolute; left: 0; right: 0; top: 44px; background: #fff; border: 1px solid #ddd;
+            border-radius: 10px; max-height: 310px; overflow: auto; z-index: 25;
+            box-shadow: 0 6px 18px rgba(0,0,0,.12); display: none; text-align: left;
+        }
+        #pkgModalOverlay .hp-sug > div { padding: 7px 12px; cursor: pointer; border-bottom: 1px solid #f2f2f2; }
+        #pkgModalOverlay .hp-sug > div:hover, #pkgModalOverlay .hp-sug > div.on { background: #fbf1f4; }
+        #pkgModalOverlay .hp-sug .m { font-weight: 600; font-size: 13px; color: #222; }
+        #pkgModalOverlay .hp-sug .f { font-size: 11px; color: #888; margin-top: 1px; }
+
+        #pkgModalOverlay .hp-grp { margin-top: 12px; }
+        #pkgModalOverlay .hp-grp .t { font-size: 13px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+        #pkgModalOverlay .hp-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+        #pkgModalOverlay .hp-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+        #pkgModalOverlay .hp-btns button {
+            border: 1.5px solid #d8cfc6; background: #fff; border-radius: 18px;
+            padding: 6px 11px; font-size: 12.5px; cursor: pointer; font-family: inherit; color: #2b2b2b;
+        }
+        #pkgModalOverlay .hp-btns button:hover { border-color: #999; }
+        #pkgModalOverlay .hp-btns button.sel { background: #1e9e4a; border-color: #1e9e4a; color: #fff; font-weight: 700; }
+        #pkgModalOverlay .hp-btns button.selo { background: #e7f6ec; border-color: #1e9e4a; color: #1e7a3c; }
+        #pkgModalOverlay .hp-btns button .s { font-size: 10px; opacity: .78; }
+
+        #pkgModalOverlay .hp-stage { padding: 0; overflow: hidden; }
+        #pkgModalOverlay .hp-stage-canvas { position: relative; width: 100%; }
+        #pkgModalOverlay .hp-stage-canvas img { width: 100%; display: block; }
+        #pkgModalOverlay .hp-stage-canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+        #pkgModalOverlay .room { fill: transparent; stroke: transparent; stroke-width: 5; transition: .35s; }
+        #pkgModalOverlay .room.part { fill: rgba(255,196,0,.10); stroke: #f2b400; stroke-dasharray: 14 9; }
+        #pkgModalOverlay .room.ok { fill: rgba(30,200,90,.17); stroke: #1fb85a; }
+        #pkgModalOverlay .spot { cursor: pointer; }
+        #pkgModalOverlay .spot .hit { fill: transparent; }
+        #pkgModalOverlay .spot .ring { fill: rgba(255,255,255,0); stroke: rgba(255,255,255,0); stroke-width: 3; transition: .25s; }
+        #pkgModalOverlay .spot:hover .ring { stroke: rgba(80,80,80,.6); fill: rgba(255,255,255,.25); }
+        #pkgModalOverlay .spot.on .ring { fill: rgba(40,230,100,.35); stroke: #19d35d; stroke-width: 4; filter: url(#hpGlow); animation: hpPulse 1.8s infinite; }
+        #pkgModalOverlay .spot .core { fill: transparent; transition: .25s; }
+        #pkgModalOverlay .spot.on .core { fill: #19d35d; }
+        #pkgModalOverlay .spot.on.out .ring { fill: rgba(150,150,150,.35); stroke: #9a9a9a; filter: none; animation: none; }
+        #pkgModalOverlay .spot.on.out .core { fill: #9a9a9a; }
+        @keyframes hpPulse { 0%,100% { stroke-opacity: 1; } 50% { stroke-opacity: .45; } }
+        #pkgModalOverlay .tip {
+            font-size: 19px; font-weight: 700; fill: #fff; paint-order: stroke;
+            stroke: rgba(0,0,0,.65); stroke-width: 5px; pointer-events: none; opacity: 0; transition: .2s;
+        }
+        #pkgModalOverlay .spot:hover .tip, #pkgModalOverlay .spot.on .tip { opacity: 1; }
+        #pkgModalOverlay .badge text { font-size: 26px; font-weight: 800; fill: #fff; }
+
+        #pkgModalOverlay .hp-rstat { display: flex; gap: 10px; padding: 10px 14px; border-top: 1px solid #eee; background: #fff; }
+        #pkgModalOverlay .hp-rs { flex: 1; border-radius: 10px; padding: 8px 10px; border: 1.5px solid #e5e0da; font-size: 12.5px; text-align: left; }
+        #pkgModalOverlay .hp-rs b { font-size: 14px; }
+        #pkgModalOverlay .hp-rs.ok { border-color: #1fb85a; background: #effaf3; }
+        #pkgModalOverlay .hp-rs.part { border-color: #f2b400; background: #fffaea; }
+        #pkgModalOverlay .hp-rs .hint { color: #7a5a00; margin-top: 3px; }
+        #pkgModalOverlay .hp-rs.ok .hint { color: #1e7a3c; }
+
+        #pkgModalOverlay .hp-reco {
+            border-radius: 14px; background: linear-gradient(135deg,#a50034,#d0335c);
+            padding: 14px; color: #fff; box-shadow: 0 4px 14px rgba(165,0,52,.25); text-align: left;
+        }
+        #pkgModalOverlay .hp-reco h3 { margin: 0 0 10px; font-size: 17px; color: #fff; display: flex; align-items: center; gap: 6px; }
+        #pkgModalOverlay .hp-reco .pk {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 11px 13px; border-radius: 10px; background: #fff; color: #2b2b2b;
+            margin-bottom: 8px; font-weight: 800; font-size: 15px;
+        }
+        #pkgModalOverlay .hp-reco .pk span { color: #a50034; font-size: 18px; }
+        #pkgModalOverlay .hp-reco .none { color: #ffe3ea; font-size: 13px; padding: 4px 0; line-height: 1.45; }
+        #pkgModalOverlay .hp-reco .rf { font-size: 12px; color: #fff; opacity: .95; margin-top: 4px; line-height: 1.4; }
+
+        #pkgModalOverlay .hp-convert-box {
+            margin-top: 12px; background: #fffbeb; border: 1px dashed #f59e0b;
+            border-radius: 10px; padding: 10px 12px; text-align: left;
+        }
+        #pkgModalOverlay .hp-convert-title { font-size: 12px; font-weight: 700; color: #92400e; margin-bottom: 6px; }
+        #pkgModalOverlay .hp-convert-chip {
+            display: inline-flex; align-items: center; gap: 4px; margin: 2px 4px 2px 0;
+            padding: 4px 9px; border-radius: 14px; border: 1px solid #fbbf24; background: #fff;
+            color: #92400e; font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+        }
+        #pkgModalOverlay .hp-convert-chip:hover { background: #fef3c7; }
+
+        #pkgModalOverlay .hp-cart { text-align: left; }
+        #pkgModalOverlay .hp-cart .it { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f0ebe6; font-size: 13px; }
+        #pkgModalOverlay .hp-cart .it .nm { flex: 1; min-width: 0; font-weight: 600; }
+        #pkgModalOverlay .hp-cart .it .md { font-size: 11px; color: #888; font-weight: 400; word-break: break-all; }
+        #pkgModalOverlay .hp-tag { font-size: 11px; border-radius: 9px; padding: 2px 8px; color: #fff; white-space: nowrap; font-weight: 700; }
+        #pkgModalOverlay .hp-sh { font-size: 10px; color: #a50034; border: 1px solid #e8c3cf; border-radius: 7px; padding: 0 5px; margin-left: 3px; font-weight: 600; }
+        #pkgModalOverlay .hp-st { font-size: 11px; border-radius: 9px; padding: 2px 7px; white-space: nowrap; font-weight: 700; }
+        #pkgModalOverlay .hp-st.ok { background: #e7f6ec; color: #1e7a3c; }
+        #pkgModalOverlay .hp-st.no { background: #eee; color: #888; }
+        #pkgModalOverlay .hp-x { border: none; background: none; cursor: pointer; color: #aaa; font-size: 16px; padding: 2px 4px; }
+        #pkgModalOverlay .hp-sw { display: flex; gap: 3px; margin-top: 3px; }
+        #pkgModalOverlay .hp-sw button { font-size: 10.5px; border: 1px solid #ccc; background: #fff; border-radius: 8px; padding: 1px 7px; cursor: pointer; font-family: inherit; }
+        #pkgModalOverlay .hp-sw button.on { background: #333; color: #fff; border-color: #333; }
+        #pkgModalOverlay .hp-foot { font-size: 11.5px; color: #8a6d00; background: #fff8e1; border-radius: 8px; padding: 6px 10px; margin-top: 8px; text-align: left; }
+        #pkgModalOverlay .hp-btn-group { display: flex; gap: 8px; margin-top: 10px; }
+        #pkgModalOverlay .hp-reset { flex: 1; padding: 9px; border: none; border-radius: 10px; background: #eee; color: #333; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 12.5px; }
+        #pkgModalOverlay .hp-reset.restore { background: #e2e8f0; color: #1e293b; }
+        #pkgModalOverlay .hp-reset:hover { filter: brightness(0.95); }
+        #pkgModalOverlay .hp-note { font-size: 11px; color: #888; line-height: 1.6; margin-top: 10px; text-align: left; }
+
+        /* 공용제품 동점 선택 서브모달 & 토스트 */
+        #hpTieModal {
+            position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none;
+            align-items: center; justify-content: center; z-index: 10050;
+        }
+        #hpTieModal.show { display: flex; }
+        #hpTieModal .box { background: #fff; border-radius: 16px; padding: 22px 24px; width: 380px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+        #hpTieModal .box p { margin: 0 0 6px; font-size: 16px; font-weight: 700; color: #222; }
+        #hpTieModal .box small { color: #777; font-size: 12.5px; }
+        #hpTieModal .opts { display: flex; gap: 10px; margin-top: 16px; }
+        #hpTieModal .opts button { flex: 1; padding: 12px; border-radius: 12px; border: none; color: #fff; font-size: 14.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+
+        #hpToast {
+            position: fixed; left: 50%; top: 24px; transform: translateX(-50%);
+            background: #2b2b2b; color: #fff; padding: 11px 20px; border-radius: 12px;
+            font-size: 13.5px; font-weight: 600; z-index: 10060; opacity: 0;
+            transition: .28s; pointer-events: none; max-width: 640px; text-align: center;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+        }
+        #hpToast.show { opacity: 1; }
+        #hpToast.warn { background: #b3261e; }
+        #hpToast.info { background: #1d5fa8; }
+
+        /* 💍 웨딩 패키지 시각화 보드 스타일 */
+        #pkgModalOverlay .wed-stage { padding: 18px; text-align: left; }
+        #pkgModalOverlay .wed-slots-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+        @media (max-width: 900px) { #pkgModalOverlay .wed-slots-grid { grid-template-columns: 1fr; } }
+        #pkgModalOverlay .wed-slot {
+            border: 2px dashed #d8cfc6; border-radius: 14px; padding: 16px; background: #faf8f6;
+            display: flex; flex-direction: column; justify-content: space-between; min-height: 165px; transition: 0.2s;
+        }
+        #pkgModalOverlay .wed-slot.ok { border: 2px solid #1fb85a; background: #effaf3; }
+        #pkgModalOverlay .wed-slot.cash { border: 2px dashed #f59e0b; background: #fffbeb; }
+        #pkgModalOverlay .wed-slot-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        #pkgModalOverlay .wed-slot-cat { font-size: 15px; font-weight: 800; color: #2b2b2b; }
+        #pkgModalOverlay .wed-slot-status { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+        #pkgModalOverlay .wed-slot.ok .wed-slot-status { background: #1fb85a; color: #fff; }
+        #pkgModalOverlay .wed-slot.cash .wed-slot-status { background: #f59e0b; color: #fff; }
+        #pkgModalOverlay .wed-slot.empty .wed-slot-status { background: #e5e0da; color: #666; }
+        #pkgModalOverlay .wed-slot-model { font-size: 15px; font-weight: 800; color: #a50034; margin-bottom: 4px; word-break: break-all; }
+        #pkgModalOverlay .wed-slot-desc { font-size: 12px; color: #555; line-height: 1.4; }
+        #pkgModalOverlay .wed-plans-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+        @media (max-width: 900px) { #pkgModalOverlay .wed-plans-list { grid-template-columns: 1fr; } }
+        #pkgModalOverlay .wed-plan-card {
+            border: 1.5px solid #e5e0da; border-radius: 12px; padding: 12px 14px; background: #fff;
+            cursor: pointer; transition: 0.18s; position: relative;
+        }
+        #pkgModalOverlay .wed-plan-card:hover { border-color: #a50034; background: #fff9fa; }
+        #pkgModalOverlay .wed-plan-card.matched { border: 2px solid #a50034; background: #fff1f4; box-shadow: 0 4px 12px rgba(165,0,52,0.12); }
+        #pkgModalOverlay .wed-plan-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        #pkgModalOverlay .wed-plan-name { font-size: 14px; font-weight: 800; color: #1f2937; }
+        #pkgModalOverlay .wed-plan-rate { font-size: 15px; font-weight: 800; color: #a50034; }
+        #pkgModalOverlay .wed-plan-combo { font-size: 11.5px; font-weight: 700; color: #be123c; margin-top: 4px; }
+        #pkgModalOverlay .wed-notice-bar {
+            margin-top: 16px; padding: 11px 14px; border-radius: 10px;
+            background: #fff1f2; border: 1px solid #fda4af; color: #9f1239;
+            font-size: 12.5px; font-weight: 700; line-height: 1.5;
+        }
 
         @media print {
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             .print-toolbar, .paste-area-container, .tab-container, .btn-calc, .btn-clear, .btn-clear-select, #videoPanel, #installGuidePanel, #qrPanel, #cardQrModalOverlay, .security-overlay, .gap-toolbar, .app-meta { display: none !important; }
-            #lsModalOverlay, #wdModalOverlay { display: none !important; }
             body { padding: 0; margin: 0; padding-bottom: 40px !important; }
             .container { display: block !important; max-width: none; margin: 0; } 
             .panel { box-shadow: none; border: none; padding: 0; margin-bottom: 20px; page-break-inside: avoid; }
@@ -260,8 +437,9 @@
             /* 인쇄 시 KB카드 보정 등 특정 행 숨김 처리 */
             .print-hide-row { display: none !important; }
             
-            /* 신규 추가: 인쇄 시 숨김 처리 (모델 숨기기 버튼 영역, 웨딩/라이프스타일 진단 배너) */
-            .result-toolbar, .wedding-banner-row, .lifestyle-banner-row { display: none !important; }
+            /* 인쇄 시 숨김 처리 (모델 숨기기 버튼 영역 및 패키지 음영/배지/모달) */
+            .result-toolbar, .pkg-guide-wrap, .th-pkg-mini, #pkgModalOverlay, #hpTieModal, #hpToast { display: none !important; }
+            #quoteTable td.model-cell .pkg-line { background: transparent !important; background-color: transparent !important; border: none !important; padding: 0 !important; margin: 0 !important; }
         }
     </style>
 </head>
@@ -277,23 +455,17 @@
             <button type="button" class="btn-print btn-print-secondary" onclick="printAllPage()">전체 출력</button>
             <button type="button" class="btn-print btn-planner" onclick="window.open('https://akohw1003.github.io/kangnam/kyowon3', '_blank')">교원 플래너</button>
             <button type="button" class="btn-print btn-planner" onclick="window.open('https://akohw1003.github.io/kangnam/kyowon2', '_blank')">교원 솔루션</button>
-            <!-- 신규 추가: 바스에어 제안서 버튼 -->
-            <button type="button" class="btn-print btn-bath" onclick="window.open('https://akohw1003.github.io/kangnam/bath', '_blank')">바스에어 제안서</button>
+<!-- 신규 추가: 바스에어 제안서 버튼 -->
+<button type="button" class="btn-print btn-bath" onclick="window.open('https://akohw1003.github.io/kangnam/bath', '_blank')">바스에어 제안서</button>
+<!-- 신규 추가: 가전 공간 컨설팅 버튼 -->
+<button type="button" class="btn-print btn-consulting" onclick="window.open('https://akohw1003.github.io/kangnam/con', '_blank')">가전 공간 컨설팅</button>
+<!-- 신규 추가: 제품 비교 버튼 -->
+<button type="button" class="btn-print btn-compare" onclick="window.open('https://akohw1003.github.io/kangnam/compare2', '_blank')">제품 비교</button>
         </div>
 
         <div class="gap-toolbar">
             <label for="gapBaseSelect"><b>GAP 기준안</b></label>
             <select id="gapBaseSelect" class="gap-select" onchange="handleGapBaseChange()"></select>
-            
-            <label class="wedding-toggle-label">
-                <input type="checkbox" id="weddingToggleCb" onchange="toggleWeddingBanner()">
-                💒 혼수/웨딩 견적 진단 켜기
-            </label>
-
-            <label class="lifestyle-toggle-label">
-                <input type="checkbox" id="lifestyleToggleCb" onchange="toggleLifestyleBanner()" checked>
-                🎁 라이프스타일 패키지 진단 켜기
-            </label>
         </div>
 
         <div class="paste-area-container">
@@ -318,10 +490,14 @@
         </div>
 
         <div class="result-toolbar">
+            <label class="btn-wedding-toggle" id="weddingToggleLabel" title="혼수 고객 상담 시 체크하면 웨딩 구독 패키지(120/95/85/BEST-PICK) 감지가 활성화됩니다.">
+                <input type="checkbox" id="weddingModeCheckbox" onchange="toggleWeddingMode(this.checked)">
+                <span>💍 혼수고객 (웨딩패키지)</span>
+            </label>
             <button type="button" class="btn-toggle-model" id="toggleModelBtn" onclick="toggleModelRowVisibility()">모델명 숨기기</button>
         </div>
         <div id="quoteTableWrap">
-            <table id="quoteTable" class="show-lifestyle-banner">
+            <table id="quoteTable">
                 <thead id="quoteThead"></thead>
                 <tbody id="quoteTbody"></tbody>
             </table>
@@ -348,7 +524,7 @@
                 <button class="tab-btn" onclick="changeTab('induction', '전기레인지', this)">전기레인지</button>
                 <button class="tab-btn" onclick="changeTab('airConditioner', '에어컨', this)">에어컨</button>
                 <button class="tab-btn" onclick="changeTab('stickVacuum', '스틱청소기', this)">스틱청소기</button>
-                <button class="tab-btn" onclick="changeTab('robotVacuum', '로봇청소기', this)">로봇청소기</button>
+                <button class="tab-btn" onclick="changeTab('robotVacuum', '청소로봇', this)">청소로봇</button>
                 <button class="tab-btn" onclick="changeTab('airPurifier', '공기청정기', this)">공기청정기</button>
                 <button class="tab-btn" onclick="changeTab('bathAir', '바스에어', this)">바스에어</button>
                 <button class="tab-btn" onclick="changeTab('styler', '스타일러', this)">스타일러</button>
@@ -390,7 +566,7 @@
                 <button class="tab-btn video-btn" onclick="window.open('https://www.lge.co.kr/story/user-guide/dishwashers-install-guide', '_blank')">식기세척기</button>
                 <button class="tab-btn video-btn" onclick="window.open('https://www.lge.co.kr/story/setup-guide/styler-installation-guide', '_blank')">스타일러</button>
                 <button class="tab-btn video-btn" onclick="window.open('https://www.lge.co.kr/story/setup-guide/washer-installation-guide', '_blank')">세탁기</button>
-                <button class="tab-btn video-btn" onclick="window.open('https://www.lge.co.kr/story/user-guide/robot-vacuum-cleaners-install-guide', '_blank')">청소 로봇</button>
+                <button class="tab-btn video-btn" onclick="window.open('https://www.lge.co.kr/story/user-guide/robot-vacuum-cleaners-install-guide', '_blank')">청소로봇</button>
                 <button class="tab-btn video-btn" onclick="window.open('https://www.lge.co.kr/story/user-guide/air-conditioners-install-guide', '_blank')">에어컨</button>
             </div>
         </div>
@@ -404,7 +580,7 @@
                 <button class="tab-btn video-btn" onclick="window.open('https://www.lge.co.kr/kr/main/caresolution/renew_2206/assets/rmsf2025/wash_combo_250804.mp4', '_blank')">워시콤보</button>
                 <button class="tab-btn video-btn" onclick="window.open('https://www.youtube.com/watch?v=fnHNd4mml5A', '_blank')">트롬 스탠다드</button>
                 <button class="tab-btn video-btn" onclick="window.open('https://www.youtube.com/watch?v=v-VfQs1oM7s', '_blank')">건조기</button>
-                <button class="tab-btn video-btn" onclick="window.open('https://www.youtube.com/watch?v=vI3b0FjPE9Q', '_blank')">로봇청소기</button>
+                <button class="tab-btn video-btn" onclick="window.open('https://www.youtube.com/watch?v=vI3b0FjPE9Q', '_blank')">청소로봇</button>
                 <button class="tab-btn video-btn" onclick="window.open('https://www.lge.co.kr/kr/main/caresolution/renew_2206/assets/rmsf2025/vacuum_cleaners_250804.mp4', '_blank')">A9</button>
                 <button class="tab-btn video-btn" onclick="window.open('https://www.lge.co.kr/kr/main/caresolution/renew_2206/assets/rmsf2025/dishwashers_250804.mp4', '_blank')">식기세척기</button>
                 <button class="tab-btn video-btn" onclick="window.open('https://www.lge.co.kr/kr/main/caresolution/renew_2206/assets/rmsf2025/electric_stoves_250819.mp4', '_blank')">전기레인지</button>
@@ -431,68 +607,6 @@
     </div>
 </div>
 
-<div id="lsModalOverlay">
-    <div class="ls-modal-content">
-        <div class="ls-modal-close" onclick="closeLsModal()">&#10005;</div>
-        <div class="ls-wrap">
-            <div class="ls-card" style="margin-top: 20px;">
-                <h2>&#128269; 인식된 구독 모델 및 추가 검색</h2>
-                <div class="ls-search-box">
-                    <input id="lsModelInput" type="text" placeholder="모델코드 또는 제품군 입력 (예: FH25 / 에어컨 / TV)" autocomplete="off">
-                    <div id="lsDropdown" class="ls-dropdown"></div>
-                </div>
-                <div id="lsChips" class="ls-chips"></div>
-                <div id="lsAlert" class="ls-alert"></div>
-            </div>
-            <div class="ls-card">
-                <h2>&#128161; 달성된 제품군</h2>
-                <div id="lsCats" class="ls-cats"></div>
-            </div>
-            <div class="ls-card">
-                <h2>&#9989; 전체 패키지 적용 현황</h2>
-                <div class="ls-legend">
-                    <div class="grp">
-                        <div class="li"><span class="ls-dot g"></span> 보유 제품군</div>
-                        <div class="li"><span class="ls-dot gy"></span> 필요 제품군</div>
-                    </div>
-                    <div class="divider"></div>
-                    <div class="right">
-                        <div class="li"><span class="ls-dot g"></span> 적용 가능</div>
-                        <div class="li"><span class="ls-dot o"></span> 1개만 더</div>
-                        <div class="li"><span class="ls-dot c"></span> 2개만 더</div>
-                        <div class="li"><span class="ls-dot gy"></span> N개 부족</div>
-                        <div class="li"><span class="ls-dot r"></span> 함께 적용 가능 조합</div>
-                    </div>
-                </div>
-                <div id="lsPackages"></div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div id="wdModalOverlay">
-    <div class="ls-modal-content">
-        <div class="ls-modal-close" onclick="closeWdModal()">&#10005;</div>
-        <div class="ls-wrap">
-            <div class="ls-card" style="margin-top: 20px;">
-                <h2 style="color: #a50034;">&#128141; 인식된 웨딩 대상 모델</h2>
-                <div id="wdChips" class="ls-chips"></div>
-            </div>
-            <div class="ls-card">
-                <h2 style="color: #a50034;">&#9989; 웨딩 패키지 적용 현황</h2>
-                <div class="ls-legend">
-                    <div class="grp">
-                        <div class="li"><span class="ls-dot g"></span> 구독 완료</div>
-                        <div class="li"><span class="ls-dot b"></span> 일반 구매 (구독 전환 시 혜택)</div>
-                        <div class="li"><span class="ls-dot gy"></span> 필요 제품</div>
-                    </div>
-                </div>
-                <div id="wdPackages"></div>
-            </div>
-        </div>
-    </div>
-</div>
-
 <div class="print-subscription-notice" id="printSubscriptionNotice">
     <h4>★구독 유의사항★</h4>
     <ul>
@@ -504,6 +618,106 @@
 </div>
 <div class="app-meta" id="appMeta"></div>
 <div class="print-footer" id="printFooter"></div>
+
+<div id="pkgModalOverlay" onclick="handlePkgOverlayClick(event)">
+    <div class="hp-dialog" onclick="event.stopPropagation()">
+        <div class="hp-header">
+            <h1 id="hpModalTitle">우리집 구독 <b>홈 패키지</b> 찾기</h1>
+            <span class="hp-ch" id="hpChannelBadge">전매</span>
+            <div class="hp-opt-tabs" id="hpOptTabs"></div>
+            <div class="hp-mode-tabs" id="hpModeTabs"></div>
+            <span class="hp-rule" id="hpRuleText">같은 패키지 3제품 1.0% · 4제품 1.5% · 5~6제품 2.0% │ 패키지 간 합산 불가 · 패키지별 독립 적용</span>
+            <button type="button" class="hp-close-btn" onclick="closePackageModal()">✕ 닫기</button>
+        </div>
+
+        <!-- 🏠 홈 패키지 시각화 뷰 (사내 프로그램 동일 레이아웃) -->
+        <div class="hp-wrap" id="hpViewHome">
+            <div class="hp-card">
+                <h3>① 모델명 키인</h3>
+                <div class="hp-search">
+                    <input id="hpSearchInput" placeholder="모델명 입력 (예: OLED65, WA2525)" autocomplete="off">
+                    <div class="hp-sug" id="hpSug"></div>
+                </div>
+                <h3 style="margin-top:16px">② 제품군 선택</h3>
+                <div id="hpGroups"></div>
+                <div class="hp-note">· 버튼을 다시 누르면 선택 해제됩니다.<br>· 공용제품은 가장 많은 제품이 할인받는 패키지로 자동 배치되며, 어느 쪽이든 같으면 직접 선택할 수 있습니다.</div>
+            </div>
+
+            <div class="hp-card hp-stage">
+                <div class="hp-stage-canvas">
+                    <img id="hpFloorImg" src="" alt="홈 패키지 공간 배치도">
+                    <svg id="hpSvg" viewBox="0 0 1536 1024">
+                        <defs>
+                            <filter id="hpGlow" x="-50%" y="-50%" width="200%" height="200%">
+                                <feGaussianBlur stdDeviation="6" result="b"/>
+                                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                            </filter>
+                        </defs>
+                    </svg>
+                </div>
+                <div class="hp-rstat" id="hpRstat"></div>
+            </div>
+
+            <div class="hp-card">
+                <div class="hp-reco">
+                    <h3>우리집 패키지 추천안</h3>
+                    <div id="hpRes"></div>
+                </div>
+                <div id="hpConvertWrap"></div>
+                <h3 style="margin-top:16px">선택 제품</h3>
+                <div class="hp-cart" id="hpCart"></div>
+                <div id="hpDupNotice"></div>
+                <div class="hp-foot">공용제품은 원하는 패키지로 배치할 수 있어요</div>
+                <div class="hp-btn-group">
+                    <button type="button" class="hp-reset restore" id="hpRestoreBtn" onclick="restoreOptionToModal()">현재 안 복원</button>
+                    <button type="button" class="hp-reset" onclick="hpResetAll()">전체 초기화</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 💍 웨딩 구독 패키지 시각화 뷰 (혼수고객 선택 시 활성) -->
+        <div class="hp-wrap" id="hpViewWedding" style="display:none;">
+            <div class="hp-card">
+                <h3>① BEST-PICK 인기 모델 선택</h3>
+                <div id="wedModelGroups"></div>
+                <div class="hp-note">· TV(스바미 2 Max 포함), 냉장고, 세탁기 각 1대씩 총 3품목 구독 시 웨딩 패키지가 성립됩니다.<br>· TV SET(사운드바 등) 및 워시콤보 SET(미니워시 등) 파생모델도 모두 인정됩니다.</div>
+            </div>
+
+            <div class="hp-card wed-stage">
+                <h3 style="font-size:16px; margin-bottom:12px;">💍 웨딩 구독 패키지 3품목 매칭 현황</h3>
+                <div class="wed-slots-grid" id="wedSlotsGrid"></div>
+
+                <h3 style="font-size:15px; margin-top:8px; margin-bottom:8px;">📋 웨딩 고정형(3.2~3.7%) & 가변형(3.0%) 플랜 안내 <span style="font-size:11.5px; font-weight:400; color:#777;">(클릭 시 해당 플랜 조합 시뮬레이션)</span></h3>
+                <div class="wed-plans-list" id="wedPlansList"></div>
+
+                <div class="wed-notice-bar" id="wedSalesNotice"></div>
+            </div>
+
+            <div class="hp-card">
+                <div class="hp-reco">
+                    <h3>웨딩 패키지 판정 결과</h3>
+                    <div id="wedRes"></div>
+                </div>
+                <div id="wedConvertWrap"></div>
+                <h3 style="margin-top:16px">선택된 웨딩 대상 모델</h3>
+                <div class="hp-cart" id="wedCart"></div>
+                <div class="hp-btn-group">
+                    <button type="button" class="hp-reset restore" id="wedRestoreBtn" onclick="restoreOptionToModal()">현재 안 복원</button>
+                    <button type="button" class="hp-reset" onclick="wedResetAll()">전체 초기화</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="hpTieModal">
+    <div class="box">
+        <p id="hpTieQuestion"></p>
+        <small>어느 패키지에 넣어도 할인받는 제품 수가 같아요.</small>
+        <div class="opts" id="hpTieOpts"></div>
+    </div>
+</div>
+<div id="hpToast"></div>
 
 <div class="security-overlay" id="cardQrModalOverlay" style="display:none;" onclick="closeCardQrModal(event)">
     <div class="security-card" style="text-align: center; max-width: 320px;" onclick="event.stopPropagation()">
@@ -536,106 +750,12 @@
     const APP_CONFIG = {
         version: 'v2.2', 
         expiryDate: '2026-12-31', 
-        notice: '내부전용 / 지점배포용 / 웨딩 및 라이프스타일 진단 탑재'
+        notice: '내부전용 / 지점배포용'
     };
 
     let kbCardStates = {}; // KB카드 체크박스 상태 관리용 객체 추가
     let parsedData = {}; let parsedModels = []; let optionCount = 0; let optionLabels = []; let gapBaseIndex = 0; let latestResults = [];
     let isModelRowHidden = false; // 모델명 숨기기 상태 변수 추가
-
-    function isWeddingTarget(rawLine) {
-        if (!rawLine || rawLine === '-') return false;
-        const checkStr = rawLine.toUpperCase().split('.')[0].replace(/\s+/g, '').replace(/\[구독\]/g, '');
-        for (const plan of WEDDING_POLICY.fixedPlans) {
-            if (plan.items.some(target => checkStr.includes(target.toUpperCase()))) return true;
-        }
-        if (WEDDING_POLICY.bestPickModels.tv.some(target => checkStr.includes(target.toUpperCase()))) return true;
-        if (WEDDING_POLICY.bestPickModels.fridge.some(target => checkStr.includes(target.toUpperCase()))) return true;
-        if (WEDDING_POLICY.bestPickModels.washer.some(target => checkStr.includes(target.toUpperCase()))) return true;
-        return false;
-    }
-
-    // 💡 웨딩 배너 분석 우선순위 교정 완료
-    function analyzeWeddingOption(modelText) {
-        if (!modelText || modelText === '-') return { type: 'normal', title: '-', desc: '일반 상담 견적', hasTarget: false };
-        const rawLines = String(modelText).split('\n').map(m => m.trim()).filter(Boolean);
-        const mergedLines = [];
-        for (const line of rawLines) {
-            if (line.includes('[구독]') && line.replace(/\[구독\]/g, '').trim() === '') {
-                if (mergedLines.length > 0) mergedLines[mergedLines.length - 1] += ' [구독]';
-            } else { mergedLines.push(line); }
-        }
-        const parsedList = mergedLines.map(raw => ({
-            raw, checkStr: raw.toUpperCase().split('.')[0].replace(/\s+/g, '').replace(/\[구독\]/g, ''), isSub: raw.includes('[구독]')
-        }));
-        
-        let hasTarget = parsedList.some(m => isWeddingTarget(m.raw));
-
-        // 1. 고정 플랜 달성 검사 (3개 일치)
-        for (const plan of WEDDING_POLICY.fixedPlans) {
-            let matchedCount = 0; let subMatchedCount = 0;
-            plan.items.forEach(target => {
-                const found = parsedList.find(m => m.checkStr.includes(target.toUpperCase()));
-                if (found) { matchedCount++; if (found.isSub) subMatchedCount++; }
-            });
-            if (matchedCount === 3) {
-                if (subMatchedCount === 3) return { type: 'success', title: `🎉 ${plan.name} 달성!`, desc: `추가할인 <b>${plan.rate}</b> 반영 필수!<br><span style="font-size:11px; font-weight:normal;">(웨딩 기본 + ${plan.rate} + 지점혜택)</span>`, hasTarget: true };
-                else return { type: 'tip-sub', title: `💡 ${plan.name} 임박!`, desc: `일반 구매 <b>${3 - subMatchedCount}개를 [구독]</b>으로<br>전환 시 추가할인 <b>${plan.rate}</b> 적용!`, hasTarget: true };
-            }
-        }
-
-        // 2. BEST-PICK 달성 검사 (3개 일치)
-        const tvMatch = parsedList.find(m => WEDDING_POLICY.bestPickModels.tv.some(target => m.checkStr.includes(target.toUpperCase())));
-        const fridgeMatch = parsedList.find(m => WEDDING_POLICY.bestPickModels.fridge.some(target => m.checkStr.includes(target.toUpperCase())));
-        const washerMatch = parsedList.find(m => WEDDING_POLICY.bestPickModels.washer.some(target => m.checkStr.includes(target.toUpperCase())));
-        
-        let bestMatchedCount = (tvMatch ? 1 : 0) + (fridgeMatch ? 1 : 0) + (washerMatch ? 1 : 0);
-        
-        if (bestMatchedCount === 3) {
-            if (tvMatch.isSub && fridgeMatch.isSub && washerMatch.isSub) return { type: 'success', title: `🎉 웨딩 BEST-PICK 달성!`, desc: `추가할인 <b>3.0%</b> 반영 필수!<br><span style="font-size:11px; font-weight:normal;">(가변형 희망조합 혜택)</span>`, hasTarget: true };
-            else {
-                let needSubCount = (!tvMatch.isSub ? 1 : 0) + (!fridgeMatch.isSub ? 1 : 0) + (!washerMatch.isSub ? 1 : 0);
-                return { type: 'tip-sub', title: `💡 BEST-PICK 달성 임박!`, desc: `일반 구매 <b>${needSubCount}개를<br>[구독]</b>으로 전환 시 <b>3.0% 할인</b>!`, hasTarget: true };
-            }
-        }
-
-        // 3. 고정 플랜 추천 검사 (2개 일치)
-        for (const plan of WEDDING_POLICY.fixedPlans) {
-            let matchedCount = 0;
-            plan.items.forEach(target => {
-                if (parsedList.find(m => m.checkStr.includes(target.toUpperCase()))) matchedCount++;
-            });
-            if (matchedCount === 2) {
-                const missing = plan.items.find(target => !parsedList.some(m => m.checkStr.includes(target.toUpperCase())));
-                return { type: 'tip-model', title: `💡 ${plan.name} 추천`, desc: `1개 제품을 <b>[${missing}]</b>(구독)으로<br>추가 시 추가할인 <b>${plan.rate}</b> 적용!`, hasTarget: true };
-            }
-        }
-
-        // 4. BEST-PICK 추천 검사 (2개 일치)
-        if (bestMatchedCount === 2) {
-            return { type: 'tip-model', title: `💡 BEST-PICK 추천`, desc: `1개 대상품목을 <b>[구독]</b>으로<br>추가 시 추가할인 <b>3.0%</b> 적용!`, hasTarget: true };
-        }
-
-        if (hasTarget) {
-            return { type: 'tip-model', title: `💡 웨딩 패키지 대상 포함`, desc: `웨딩 대상 모델이 발견되었습니다.<br>조합 조건을 확인해 보세요!`, hasTarget: true };
-        }
-
-        return { type: 'normal', title: '-', desc: '일반 상담 견적', hasTarget: false };
-    }
-
-    function toggleWeddingBanner() {
-        const cb = document.getElementById('weddingToggleCb'); const lsCb = document.getElementById('lifestyleToggleCb'); const table = document.getElementById('quoteTable');
-        if (!cb || !table) return;
-        if (cb.checked) { table.classList.add('show-wedding-banner'); if (lsCb) { lsCb.checked = false; table.classList.remove('show-lifestyle-banner'); } } 
-        else { table.classList.remove('show-wedding-banner'); }
-    }
-
-    function toggleLifestyleBanner() {
-        const cb = document.getElementById('lifestyleToggleCb'); const wdCb = document.getElementById('weddingToggleCb'); const table = document.getElementById('quoteTable');
-        if (!cb || !table) return;
-        if (cb.checked) { table.classList.add('show-lifestyle-banner'); if (wdCb) { wdCb.checked = false; table.classList.remove('show-wedding-banner'); } } 
-        else { table.classList.remove('show-lifestyle-banner'); }
-    }
 
     function getTodayYmd() {
         const now = new Date(); const y = now.getFullYear(); const m = String(now.getMonth() + 1).padStart(2, '0'); const d = String(now.getDate()).padStart(2, '0');
@@ -1159,71 +1279,16 @@
         const thead = document.getElementById('quoteThead'); const tbody = document.getElementById('quoteTbody');
         thead.innerHTML = ''; tbody.innerHTML = '';
 
-        // 💒 1. 웨딩 패키지 배너 행 (버튼 항상 보장 로직 포함)
-        const weddingBannerRow = document.createElement('tr');
-        weddingBannerRow.className = 'wedding-banner-row only-wedding';
-        let weddingBannerHtml = `<td class="label-cell" style="width:180px;">✨ 웨딩 패키지</td>`;
-        
-        results.forEach((item, idx) => {
-            const diagnosis = analyzeWeddingOption(item.model);
-            let cellClass = 'banner-normal';
-            let detailBtnHtml = '';
-            let clickAttrWd = '';
+        // 각 안별 홈패키지 / 웨딩패키지 모델 감지 분석 수행
+        analyzeAllResultOptions(results);
 
-            if (diagnosis.hasTarget) {
-                if (diagnosis.type === 'success') cellClass = 'banner-success';
-                else if (diagnosis.type === 'tip-sub') cellClass = 'banner-tip-sub';
-                else if (diagnosis.type === 'tip-model') cellClass = 'banner-tip-model';
-                
-                clickAttrWd = `onclick="openWdModal(${idx})" style="cursor:pointer;"`;
-                detailBtnHtml = `<div class="lifestyle-tip" style="margin-top: 5px;">🔍 상세 분석 보기</div>`;
-            }
-
-            weddingBannerHtml += `<td class="${cellClass}" ${clickAttrWd}>
-                <span class="banner-title">${diagnosis.title}</span>
-                <span class="banner-desc">${diagnosis.desc}</span>
-                ${detailBtnHtml}
-            </td>`;
-        });
-        weddingBannerRow.innerHTML = weddingBannerHtml;
-        thead.appendChild(weddingBannerRow);
-
-        // 🎁 2. 라이프스타일 패키지 AI 진단 배너 행
-        const lsBannerRow = document.createElement('tr');
-        lsBannerRow.className = 'lifestyle-banner-row wedding-banner-row'; 
-        let lsBannerHtml = `<td class="label-cell" style="width:180px; background-color:#1e3a8a !important; color:#fff !important;">🎁 패키지<br>추가 혜택</td>`;
-        
-        results.forEach((item, idx) => {
-            let diagnosisHtml = '<span style="color:#999; font-size:12px;">분석 대기중</span>';
-            try {
-                if (typeof analyzeLifestyleOption === 'function') {
-                    const diag = analyzeLifestyleOption(item.model, idx);
-                    if (diag && diag.html) {
-                        diagnosisHtml = diag.html;
-                    } else {
-                        diagnosisHtml = '<span style="color:red; font-size:12px;">결과값 없음</span>';
-                    }
-                } else {
-                    diagnosisHtml = '<span style="color:red; font-size:12px;">엔진 연결 실패</span>';
-                }
-            } catch (e) {
-                diagnosisHtml = `<span style="color:red; font-size:12px;">오류 발생</span>`;
-            }
-            
-            lsBannerHtml += `<td class="banner-normal" style="padding: 10px 8px;">
-                ${diagnosisHtml}
-            </td>`;
-        });
-        lsBannerRow.innerHTML = lsBannerHtml;
-        thead.appendChild(lsBannerRow);
-
-
-        // 3. 표 헤더 행
+        // 표 헤더 행
         const headerRow = document.createElement('tr');
         let headerHtml = `<th style="width:180px;">구분</th>`;
-        results.forEach((item) => {
+        results.forEach((item, idx) => {
             const dominantClass = item.subscriptionDominant ? 'subscription-dominant-header' : '';
-            headerHtml += `<th class="${dominantClass}">${item.header}</th>`;
+            const miniHeaderBadges = renderHeaderMiniBadges(idx);
+            headerHtml += `<th class="${dominantClass}">${item.header}${miniHeaderBadges}</th>`;
         });
         headerRow.innerHTML = headerHtml;
         thead.appendChild(headerRow);
@@ -1262,25 +1327,7 @@
             } else if (def.type === 'model') {
                 html += results.map((item, idx) => {
                     const dominantClass = item.subscriptionDominant ? ' subscription-dominant-cell' : '';
-                    
-                    const modelLines = (item.model || '-').split('\n');
-                    const formattedLines = modelLines.map(line => {
-                        let res = line;
-                        
-                        // 1. 웨딩 패키지 대상 음영 처리 (구독 상관없음)
-                        if (line !== '-' && isWeddingTarget(line)) {
-                            res = `<span class="wedding-target" style="cursor:pointer;" onclick="openWdModal(${idx})">${res}</span>`;
-                        }
-                        
-                        // 2. 라이프스타일 패키지 대상 음영 처리 (구독 상관없음)
-                        if (line !== '-' && typeof isLifestyleTarget === 'function' && isLifestyleTarget(line)) {
-                            res = `<span class="lifestyle-target" style="cursor:pointer;" onclick="openLsModal(${idx})">${res}</span>`;
-                        }
-                        
-                        return res;
-                    }).join('\n');
-
-                    return `<td class="model-cell${dominantClass}">${formattedLines}</td>`;
+                    return `<td class="model-cell${dominantClass}">${renderModelCellWithPackages(item.model, idx)}</td>`;
                 }).join('');
             } else if (def.type === 'kb_checkbox') {
                 // UI를 무채색(흰색 바탕, 회색 톤)으로 조정하여 부정적인 인상 배제
@@ -1307,7 +1354,7 @@
 
     function clearAllData() {
         document.getElementById('rawPasteArea').value = ''; parsedData = {}; parsedModels = []; optionCount = 0; optionLabels = [];
-        kbCardStates = {}; // 전체 지우기 실행 시 KB카드 상태 초기화
+        kbCardStates = {}; optionPkgAnalysis = []; // 전체 지우기 실행 시 KB카드 및 패키지 분석 상태 초기화
         document.getElementById('quoteThead').innerHTML = ''; document.getElementById('quoteTbody').innerHTML = '';
     }
 
@@ -1393,9 +1440,9 @@
     }
 
     const cardData = {
-        'shinhan': { title: '[신한] 더구독케어', phone: '080-850-0117', url: 'https://www.shinhancard.com/pconts/html/card/apply/credit/1234346_2207.html?EntryLoc2=4441&btnApp=dp1', benefits: '30만 ↑ 1.7만<br>70만 ↑ 2.7만<br>130만 ↑ 3.0만<br><span style="font-size:11px; color:#888;">*70만/130만 혜택은 7만원 이상 자동이체시 적용</span>' },
+        'shinhan': { title: '[신한] 더구독케어', phone: '080-850-0117', url: 'https://www.shinhancard.com/pconts/html/card/apply/credit/1234346_2207.html?EntryLoc2=4441&btnApp=dp1', benefits: '30만 ↑ 1.6만<br>70만 ↑ 2.8만<br>130만 ↑ 3.0만<br><span style="font-size:11px; color:#888;">*70만/130만 혜택은 7만원 이상 자동이체시 적용</span>' },
         'woori_plat': { title: '[우리] 플래티넘', phone: '1800-0864', url: 'https://m.wooricard.com/dcmw/yh1/crd/crd01/M1CRD101S02.do?recomNo=104169', benefits: '100만 ↑ 3.5만<br>150만 ↑ 3.9만<br>200만 ↑ 4.2만' },
-        'woori': { title: '[우리] LG전자', phone: '1800-4137', url: 'https://m.wooricard.com/dcmw/yh1/crd/crd01/M1CRD101S02.do?recomNo=102535', benefits: '30만 ↑ 1.8만<br>70만 ↑ 2.2만<br>120만 ↑ 2.4만' },
+        'woori': { title: '[우리] LG전자', phone: '1800-4137', url: 'https://m.wooricard.com/dcmw/yh1/crd/crd01/M1CRD101S02.do?recomNo=102535', benefits: '30만 ↑ 1.6만<br>70만 ↑ 2.1만<br>120만 ↑ 2.2만' },
                 'lotte': { title: '[롯데] 구독엔로카', phone: '1577-9469', url: 'https://m.lottecard.co.kr/spa/card/booth?bId=96417&vtCdKndC=P15666-A15666', benefits: '40만 ↑ 2.0만<br>80만 ↑ 2.3만<br>160만 ↑ 2.6만' },
         'kb': { title: '[KB국민] LG전자 KB국민', phone: '1644-8639', url: 'https://m.kbcard.com/CRD/DVIEW/MCAMCXHIACRC0002?mainCC=b&allianceCode=04425', benefits: '<b>[프로모션 운영 / 36개월간]</b><br>30만 ↑ 1.5만<br>80만 ↑ 2.0만<br><span style="font-size:11px; color:#888;">* 37회차부터는 기본 혜택(1.0만/1.5만)만 적용</span>' },
         'hyundai': { title: '[현대] LG전자 현대', phone: '1670-0442', url: 'https://www.hyundaicard.com/cpc/cr/CPCCR0201_01.hc?cardWcd=LGEHC&eventCode=LGR03#cardDetailHash', benefits: '<b>[프로모션 운영 / 60개월간]</b><br>40만 ↑ 0.8만<br>80만 ↑ 1.2만<br>120만 ↑ 1.6만' },
@@ -1417,388 +1464,1188 @@
         document.getElementById('cardQrModalOverlay').style.display = 'none'; document.getElementById('cardQrImage').src = ''; 
     }
 
-    // =========================================================
-    // 🎁 라이프스타일 패키지 상세 분석 모달 기능 (심플 버전)
-    // =========================================================
-    let lsSelected = [];
-    const LS_PRIORITY = {'TV':1,'DIOS':1,'TROMM':1,'에어컨':2,'김치냉장고':2,'청소로봇':2,'식기세척기':2,'스타일러':2,'전기레인지':3,'공기청정기':3};
-    const LS_ALL_CATEGORIES = ["TV", "DIOS", "TROMM", "청소로봇", "식기세척기", "스타일러", "전기레인지", "에어컨", "김치냉장고", "공기청정기", "일반 냉장고"];
-    
-    function lsEscape(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-    function lsFmtDisc(t,v){return t==='정액' ? Number(v).toLocaleString()+'원' : v+'%';}
-    function lsRateNum(p){var n=Number(p.discVal); return isNaN(n)?0:n;}
-    function lsFindModel(code){for(var i=0;i<(typeof LIFESTYLE_MODELS!=='undefined'?LIFESTYLE_MODELS:[]).length;i++){if(LIFESTYLE_MODELS[i].code===code)return LIFESTYLE_MODELS[i];}return null;}
-    function lsAlreadySelected(code){for(var j=0;j<lsSelected.length;j++){if(lsSelected[j].code===code)return true;}return false;}
-    function lsHeavyScore(req){var s=0; for(var i=0;i<req.length;i++){var r=LS_PRIORITY[req[i]]||4; if(r===1)s+=100; else if(r===2)s+=10; else if(r===3)s+=1;} return s;}
-    function lsPkgRank(p){return [lsRateNum(p), p.required.length, lsHeavyScore(p.required)];}
-    function lsComparePkg(a,b){var ar=lsPkgRank(a), br=lsPkgRank(b); for(var i=0;i<ar.length;i++){if(ar[i]!==br[i]) return br[i]-ar[i];} return a.name.localeCompare(b.name);}
-    function lsComboScore(combo){var rate=0, cats=0, heavy=0; for(var i=0;i<combo.length;i++){rate+=lsRateNum(combo[i]); cats+=combo[i].required.length; heavy+=lsHeavyScore(combo[i].required);} return [combo.length, rate, cats, heavy];}
-    function lsBetterCombo(a,b){var as=lsComboScore(a), bs=lsComboScore(b); for(var i=0;i<as.length;i++){if(as[i]!==bs[i]) return as[i]>bs[i];} return false;}
-    function lsBestNonOverlapCombo(applicable){var best=[]; function dfs(idx, chosen, used){if(idx>=applicable.length){if(lsBetterCombo(chosen,best)) best=chosen.slice(); return;} dfs(idx+1, chosen, used); var p=applicable[idx], ok=true; for(var i=0;i<p.required.length;i++){if(used[p.required[i]]){ok=false;break;}} if(ok){var nu=Object.assign({},used); for(var j=0;j<p.required.length;j++)nu[p.required[j]]=true; chosen.push(p); dfs(idx+1, chosen, nu); chosen.pop();} } dfs(0, [], {}); return best;}
-    function lsOwnedCategories(){var s={}; lsSelected.forEach(function(m){if(!m.unregistered)s[m.category]=true;}); return s;}
-    function lsMissingFor(p, owned){return p.required.filter(function(r){return !owned[r];});}
 
-    function renderLsModal(){
-      try{
-        document.getElementById('lsChips').innerHTML=lsSelected.map(function(m,i){
-          if(m.unregistered) return '<div class="ls-chip warn"><b>&#9888; 미대상</b> '+lsEscape(m.code)+' <span class="x" data-idx="'+i+'">&#10005;</span></div>';
-          return '<div class="ls-chip"><b>'+lsEscape(m.category)+'</b> '+lsEscape(m.code)+' <span class="x" data-idx="'+i+'">&#10005;</span></div>';
-        }).join('');
-        
-        var unreg=lsSelected.filter(function(m){return m.unregistered;}); var alertEl=document.getElementById('lsAlert');
-        if(unreg.length>0){alertEl.className='ls-alert show'; alertEl.innerHTML='<b>&#9888; 미대상 모델 '+unreg.length+'개</b> - 패키지 대상 모델이 아닙니다. 대상 모델로 변경이 필요합니다.'+'<div class="tags">'+unreg.map(function(m){return '<span class="rtag">'+lsEscape(m.code)+'</span>';}).join('')+'</div>';}
-        else {alertEl.className='ls-alert'; alertEl.innerHTML='';}
-        
-        var owned=lsOwnedCategories();
-        document.getElementById('lsCats').innerHTML=LS_ALL_CATEGORIES.map(function(c){var on=owned[c]; return '<span class="ls-tag '+(on?'on':'off')+'">'+(on?'&#10003; ':'')+lsEscape(c)+'</span>';}).join('');
-        
-        var pkgs = typeof LIFESTYLE_PACKAGES !== 'undefined' ? LIFESTYLE_PACKAGES : [];
-        var rows=pkgs.map(function(p){var missing=lsMissingFor(p,owned); var status=missing.length===0?'ok':(missing.length===1?'near':(missing.length===2?'coral':'off')); return {p:p,missing:missing,status:status};}).sort(function(a,b){return a.missing.length-b.missing.length || lsComparePkg(a.p,b.p);});
-        var applicable=rows.filter(function(r){return r.missing.length===0;}).map(function(r){return r.p;}).sort(lsComparePkg);
-        var recommend=applicable.length?applicable[0]:null;
-        var bestCombo=lsBestNonOverlapCombo(applicable);
-        var comboNames={}; if(bestCombo.length>1) bestCombo.forEach(function(p){comboNames[p.name]=true;});
-        
-        var cards=rows.map(function(r){
-          var p=r.p, missing=r.missing, status=r.status;
-          var isReco=recommend && p.name===recommend.name;
-          var isCombo=comboNames[p.name];
-          var reqTags=p.required.map(function(c){var on=owned[c]; return '<span class="ls-tag sm '+(on?'on':'off')+'">'+(on?'&#10003; ':'')+lsEscape(c)+'</span>';}).join(' ');
-          var badges=[];
-          if(isReco) badges.push('<span class="ls-badge reco">&#11088; 추천</span>');
-          if(isCombo) badges.push('<span class="ls-badge combo">함께 적용 가능</span>');
-          if(status==='ok') badges.push('<span class="ls-badge ok">적용 가능</span>');
-          else if(status==='near') badges.push('<span class="ls-badge near">1개만 더</span>');
-          else if(status==='coral') badges.push('<span class="ls-badge coral">2개만 더</span>');
-          else badges.push('<span class="ls-badge off">'+missing.length+'개 부족</span>');
-          return '<div class="ls-pcard '+status+(isCombo?' combo':'')+(isReco?' reco':'')+'">'
-            +'<div class="ls-pc-top"><div><div class="ls-pname">'+lsEscape(p.name)+'</div><div class="ls-pfull">'+lsEscape(p.full || p.name)+'</div></div><div class="ls-badges">'+badges.join('')+'</div></div>'
-            +'<div class="ls-prate">할인 '+lsFmtDisc(p.discType || '정률', p.discVal)+'</div>'
-            +'<div class="ls-pc-req-label">필요 제품군</div><div class="ls-cats" style="gap:6px">'+reqTags+'</div></div>';
-        }).join('');
-        document.getElementById('lsPackages').innerHTML='<div class="ls-grid">'+cards+'</div>';
-      }catch(err){document.getElementById('lsPackages').innerHTML='<div class="ls-err">렌더링 오류: '+lsEscape(err.message)+'</div>';}
+    // =========================================================
+    // 🏠💍 홈패키지(기본 ON) / 웨딩패키지(선택 ON) 감지 및 시각화 엔진
+    // =========================================================
+    let isWeddingMode = false;
+    let optionPkgAnalysis = [];
+    let homeLookupCache = null;
+
+    const HP_SPACES = ['리빙룸', '키친', '런드리룸'];
+    const HP_COLORS = { '리빙룸': '#1d5fa8', '키친': '#a50034', '런드리룸': '#6b3fa0' };
+    const HP_SHORT = { '리빙룸': '리빙', '키친': '키친', '런드리룸': '런드리' };
+    const HP_MAXN = 6;
+    const HP_STRATEGIC_ORDER = [
+        '청소로봇', '식기세척기', '스타일러', '스탠바이미', '바스에어',
+        '공기청정기', '스틱청소기', '전기레인지', '광파오븐', '김치냉장고',
+        '에어컨', 'TV', 'DIOS', '워시타워/콤보', '가습기/제습기'
+    ];
+    const HP_GROUP_SHORT = {
+        '스탠바이미': '스바미',
+        '워시타워/콤보': '워시타워',
+        '가습기/제습기': '가습/제습',
+        '공기청정기': '공청기',
+        '스틱청소기': '청소기',
+        'DIOS': '상냉장'
+    };
+
+    function escapeHtmlStr(s) {
+        return String(s || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
     }
 
-    function lsAddModel(code){var m=lsFindModel(code); if(!m||lsAlreadySelected(code))return; lsSelected.push({code:m.code, category:m.category, unregistered:false}); renderLsModal();}
-    function lsAddUnregistered(code){if(lsAlreadySelected(code))return; lsSelected.push({code:code, category:null, unregistered:true}); renderLsModal();}
-    function lsRemoveModel(idx){lsSelected.splice(idx,1); renderLsModal();}
+    function getHomeDB() {
+        const models = (typeof HOME_PACKAGE_MODELS !== 'undefined') ? HOME_PACKAGE_MODELS : {};
+        const cfg = (typeof HOME_PACKAGE_CONFIG !== 'undefined') ? HOME_PACKAGE_CONFIG : {
+            channel: '전매', groups: {}, rates: { '3': 0.01, '4': 0.015, '5': 0.02, '6': 0.02 },
+            order: { '리빙룸': [], '키친': [], '런드리룸': [] }, spots: {}, polys: { '리빙룸': [], '키친': [], '런드리룸': [] },
+            label: { 'DIOS': '상냉장(DIOS)' }, floorplanImage: ''
+        };
+        return { models, ...cfg };
+    }
 
-    function openLsModal(optionIndex) {
-        lsSelected = [];
-        if (latestResults && latestResults[optionIndex]) {
-            const modelText = latestResults[optionIndex].model;
-            if (modelText && modelText !== '-') {
-                const rawLines = String(modelText).split('\n').map(m => m.trim()).filter(Boolean);
-                const mergedLines = [];
-                for (const line of rawLines) {
-                    if (line.includes('[구독]') && line.replace(/\[구독\]/g, '').trim() === '') {
-                        if (mergedLines.length > 0) mergedLines[mergedLines.length - 1] += ' [구독]';
-                    } else { mergedLines.push(line); }
-                }
-                
-                mergedLines.forEach(line => {
-                    if (!line.includes('[구독]')) return; 
-                    let checkStr = line.toUpperCase().split('.')[0].replace(/\s+/g, '').replace(/\[구독\]/g, '');
-                    let matchedCat = null;
-                    let matchedCode = line.replace(/\[구독\]/g, '').trim();
-                    for (const item of (typeof LIFESTYLE_MODELS !== 'undefined' ? LIFESTYLE_MODELS : [])) {
-                        const masterBaseCode = item.code.toUpperCase().split('.')[0];
-                        if (checkStr.includes(masterBaseCode) || masterBaseCode.includes(checkStr)) { matchedCat = item.category; matchedCode = item.code; break; }
-                        else if (masterBaseCode.startsWith('SC') && checkStr.startsWith('S')) {
-                            const modMaster = masterBaseCode.replace(/^SC/, 'S');
-                            if (checkStr.includes(modMaster) || modMaster.includes(checkStr)) { matchedCat = item.category; matchedCode = item.code; break; }
-                        }
-                    }
-                    if (matchedCat) { lsSelected.push({ code: matchedCode, category: matchedCat, unregistered: false }); } 
-                    else { lsSelected.push({ code: line.replace(/\[구독\]/g, '').trim(), category: null, unregistered: true }); }
-                });
+    function hpGroupName(g) {
+        const D = getHomeDB();
+        return (D.label && D.label[g]) ? D.label[g] : g;
+    }
+
+    function hpShortGroupName(g) {
+        return HP_GROUP_SHORT[g] || g;
+    }
+
+    function hpIsShared(g) {
+        const D = getHomeDB();
+        return !!(D.groups && D.groups[g] && D.groups[g].length > 1);
+    }
+
+    function hpStag(g) {
+        const D = getHomeDB();
+        return (D.groups[g] || []).map(s => HP_SHORT[s] || s).join('/');
+    }
+
+    function hpRate(n) {
+        const D = getHomeDB();
+        return n >= 3 ? (D.rates[String(Math.min(n, HP_MAXN))] || 0) : 0;
+    }
+
+    function hpPct(r) {
+        return (r * 100).toFixed(1) + '%';
+    }
+
+    function ensureHomeLookup() {
+        if (homeLookupCache) return homeLookupCache;
+        const D = getHomeDB();
+        const fullMap = {};
+        const baseMap = {};
+        const stdSuffixRe = /^\.(AKOR|CKOR|BKOR|AKRG|AKRQ|AKR|ASM)/i;
+
+        Object.keys(D.models || {}).forEach(key => {
+            const val = D.models[key];
+            if (!Array.isArray(val)) return;
+            const upperKey = key.toUpperCase();
+            const entry = { key: key, group: val[0], detail: val[1] || '' };
+            fullMap[upperKey] = entry;
+
+            const dotIdx = upperKey.indexOf('.');
+            const base = dotIdx >= 0 ? upperKey.slice(0, dotIdx) : upperKey;
+            const suffix = dotIdx >= 0 ? upperKey.slice(dotIdx) : '';
+            if (!baseMap[base] || stdSuffixRe.test(suffix)) {
+                baseMap[base] = entry;
+            }
+        });
+        homeLookupCache = { fullMap, baseMap };
+        return homeLookupCache;
+    }
+
+    function matchHomeModelToken(rawToken) {
+        const { fullMap, baseMap } = ensureHomeLookup();
+        const upper = String(rawToken || '').trim().toUpperCase();
+        if (!upper || upper.length < 5) return null;
+        if (fullMap[upper]) return { ...fullMap[upper], token: upper };
+
+        const base = upper.split('.')[0];
+        if (baseMap[base]) return { ...baseMap[base], token: base };
+
+        // TV 판매모델명 끝 'NA' -> 설치타입 'S'/'W' 보정 매칭 (예: OLED77C6QNA -> OLED77C6QS)
+        if (base.endsWith('NA') && base.length >= 8) {
+            const stem = base.slice(0, -2);
+            const tryS = baseMap[stem + 'S'] || baseMap[stem + 'KS'];
+            if (tryS && tryS.group === 'TV') return { ...tryS, token: upper };
+        }
+        // 하이픈 파생모델 보정 (M-X0120BASV 제외하도록 앞부분 6자 이상일 때만)
+        if (base.includes('-')) {
+            const pre = base.split('-')[0];
+            if (pre.length >= 6 && baseMap[pre]) return { ...baseMap[pre], token: upper };
+        }
+        return null;
+    }
+
+    function matchWeddingPattern(tokenStr, patternStr) {
+        const t = String(tokenStr || '').trim().toUpperCase();
+        const tBase = t.split('.')[0];
+        const p = String(patternStr || '').trim().toUpperCase();
+        if (!tBase || !p) return false;
+        if (p.endsWith('*')) {
+            const prefix = p.slice(0, -1);
+            return tBase.startsWith(prefix) || t.startsWith(prefix);
+        }
+        const pBase = p.split('.')[0];
+        return t === p || tBase === pBase;
+    }
+
+    function matchWeddingModelToken(rawToken) {
+        if (typeof WEDDING_PACKAGE_MODELS === 'undefined') return null;
+        const upper = String(rawToken || '').trim().toUpperCase();
+        if (!upper || upper.length < 5) return null;
+        for (const pattern of Object.keys(WEDDING_PACKAGE_MODELS)) {
+            if (matchWeddingPattern(upper, pattern)) {
+                const info = WEDDING_PACKAGE_MODELS[pattern];
+                return { pattern, key: upper, group: info[0], detail: info[1] || '', token: upper };
             }
         }
-        document.getElementById('lsModalOverlay').style.display = 'flex';
-        renderLsModal();
+        return null;
     }
 
-    function closeLsModal() { document.getElementById('lsModalOverlay').style.display = 'none'; }
-
-    // =========================================================
-    // 💍 웨딩 패키지 상세 분석 모달 기능
-    // =========================================================
-    let wdSelected = [];
-
-    function openWdModal(optionIndex) {
-        wdSelected = [];
-        if (latestResults && latestResults[optionIndex]) {
-            const modelText = latestResults[optionIndex].model;
-            if (modelText && modelText !== '-') {
-                const rawLines = String(modelText).split('\n').map(m => m.trim()).filter(Boolean);
-                const mergedLines = [];
-                for (const line of rawLines) {
-                    if (line.includes('[구독]') && line.replace(/\[구독\]/g, '').trim() === '') {
-                        if (mergedLines.length > 0) mergedLines[mergedLines.length - 1] += ' [구독]';
-                    } else { mergedLines.push(line); }
-                }
-
-                mergedLines.forEach(line => {
-                    let isSub = line.includes('[구독]');
-                    let checkStr = line.toUpperCase().split('.')[0].replace(/\s+/g, '').replace(/\[구독\]/g, '');
-                    let rawCode = line.replace(/\[구독\]/g, '').trim();
-
-                    if (isWeddingTarget(line)) {
-                        wdSelected.push({ code: rawCode, isSub: isSub, checkStr: checkStr });
-                    }
-                });
-            }
+    function hpBetterScore(a, b) {
+        for (let i = 0; i < a.length; i++) {
+            if (Math.abs(a[i] - b[i]) > 1e-9) return a[i] > b[i];
         }
-        document.getElementById('wdModalOverlay').style.display = 'flex';
-        renderWdModal();
+        return false;
     }
 
-    function closeWdModal() { document.getElementById('wdModalOverlay').style.display = 'none'; }
+    // 사내 홈패키지 프로그램 동일 공용제품 최적 배치 알고리즘
+    function solveHomeCartOptimal(items, forcedMap) {
+        const D = getHomeDB();
+        const cnt = {};
+        HP_SPACES.forEach(s => cnt[s] = 0);
+        const free = [];
 
-    function renderWdModal() {
-        // 1. 칩 렌더링 (구독 여부에 따른 시각적 구분)
-        const chipsHtml = wdSelected.map((m, i) => {
-            if (m.isSub) {
-                return `<div class="ls-chip" style="background:#e9fbf3; border:1px solid #bff0da; color:#1f6b2a;"><b>[구독]</b> ${lsEscape(m.code)}</div>`;
+        items.forEach(i => {
+            const spList = D.groups[i.g];
+            if (!spList || !spList.length) return;
+            if (!hpIsShared(i.g) || i.manual) {
+                const target = i.space || spList[0];
+                cnt[target]++;
+            } else if (forcedMap && forcedMap[i.g]) {
+                cnt[forcedMap[i.g]]++;
             } else {
-                return `<div class="ls-chip" style="background:#eef5ff; border:1px solid #b6d4fe; color:#0d6efd;"><b>[일반]</b> ${lsEscape(m.code)}</div>`;
+                free.push(i);
             }
-        }).join('') || '<span style="color:#999; font-size:13px;">인식된 웨딩 대상 모델이 없습니다.</span>';
-        
-        document.getElementById('wdChips').innerHTML = chipsHtml;
+        });
 
-        // 2. 패키지 플랜 렌더링
-        let cardsHtml = '';
-
-        if (typeof WEDDING_POLICY !== 'undefined') {
-            // 고정 플랜 렌더링
-            WEDDING_POLICY.fixedPlans.forEach(plan => {
-                let matchedCount = 0;
-                let subMatchedCount = 0;
-                
-                let reqTags = plan.items.map(target => {
-                    const found = wdSelected.find(m => m.checkStr.includes(target.toUpperCase()));
-                    if (found) {
-                        matchedCount++;
-                        if (found.isSub) {
-                            subMatchedCount++;
-                            return `<span class="ls-tag sm on">&#10003; ${target}</span>`; 
-                        } else {
-                            // 구독이 아닌 일반 구매인 경우 (파란색 강조)
-                            return `<span class="ls-tag sm" style="background:#eef5ff; color:#0d6efd; border-color:#b6d4fe;">! ${target} (일반)</span>`; 
-                        }
-                    }
-                    return `<span class="ls-tag sm off">${target}</span>`; 
-                }).join(' ');
-
-                let statusClass = 'off';
-                let borderClass = 'off';
-                let badgeHtml = '';
-
-                if (matchedCount === 3) {
-                    if (subMatchedCount === 3) {
-                        statusClass = 'ok'; borderClass = 'ok';
-                        badgeHtml = '<span class="ls-badge ok">🎉 조건 달성</span>';
-                    } else {
-                        statusClass = 'blue'; borderClass = 'blue';
-                        badgeHtml = `<span class="ls-badge blue">구독 전환 ${3 - subMatchedCount}개 필요</span>`;
-                    }
-                } else if (matchedCount === 2) {
-                    statusClass = 'coral'; borderClass = 'coral';
-                    badgeHtml = '<span class="ls-badge coral">1개 모델 추가 필요</span>';
-                } else {
-                    badgeHtml = `<span class="ls-badge off">${3 - matchedCount}개 모델 부족</span>`;
+        let best = null;
+        const rec = (k, pick) => {
+            if (k === free.length) {
+                if (HP_SPACES.some(s => cnt[s] > HP_MAXN)) return;
+                const cov = HP_SPACES.reduce((a, s) => a + (cnt[s] >= 3 ? cnt[s] : 0), 0);
+                const ben = HP_SPACES.reduce((a, s) => a + hpRate(cnt[s]) * cnt[s], 0);
+                const keep = free.reduce((a, it, j) => a + (pick[j] === (it.pref || it.space) ? 1 : 0), 0);
+                const sc = [cov, ben, keep];
+                if (!best || hpBetterScore(sc, best.sc)) {
+                    best = { sc, pick: [...pick], counts: { ...cnt }, cov, ben };
                 }
+                return;
+            }
+            const gSpaces = D.groups[free[k].g] || [];
+            for (const s of gSpaces) {
+                cnt[s]++;
+                pick.push(s);
+                rec(k + 1, pick);
+                pick.pop();
+                cnt[s]--;
+            }
+        };
+        rec(0, []);
+        if (!best) {
+            return { counts: cnt, cov: 0, ben: 0, free: [], pick: [], activeSpaces: [] };
+        }
+        best.free = free;
+        best.activeSpaces = HP_SPACES.filter(s => best.counts[s] >= 3);
+        return best;
+    }
 
-                cardsHtml += `<div class="ls-pcard ${borderClass}">
-                    <div class="ls-pc-top">
-                        <div>
-                            <div class="ls-pname">${plan.name}</div>
-                            <div class="ls-pfull" style="color:#a50034; font-weight:bold;">추가할인 ${plan.rate}</div>
-                        </div>
-                        <div class="ls-badges">${badgeHtml}</div>
-                    </div>
-                    <div class="ls-pc-req-label" style="margin-top:12px;">필요 대상 모델</div>
-                    <div class="ls-cats" style="gap:6px">${reqTags}</div>
-                </div>`;
-            });
+    function suggestMissingHomeItems(space, existingItems, maxPick) {
+        const D = getHomeDB();
+        const used = new Set(existingItems.map(x => x.g));
+        const candidates = (D.order[space] || []).filter(g => !used.has(g));
+        candidates.sort((a, b) => {
+            const ia = HP_STRATEGIC_ORDER.indexOf(a);
+            const ib = HP_STRATEGIC_ORDER.indexOf(b);
+            return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+        return candidates.slice(0, maxPick || 2).map(hpShortGroupName).join('·');
+    }
 
-            // BEST-PICK 플랜 렌더링
-            let bestTv = wdSelected.find(m => WEDDING_POLICY.bestPickModels.tv.some(target => m.checkStr.includes(target.toUpperCase())));
-            let bestFridge = wdSelected.find(m => WEDDING_POLICY.bestPickModels.fridge.some(target => m.checkStr.includes(target.toUpperCase())));
-            let bestWasher = wdSelected.find(m => WEDDING_POLICY.bestPickModels.washer.some(target => m.checkStr.includes(target.toUpperCase())));
-
-            let bestMatchedCount = (bestTv ? 1 : 0) + (bestFridge ? 1 : 0) + (bestWasher ? 1 : 0);
-            let bestSubCount = (bestTv && bestTv.isSub ? 1 : 0) + (bestFridge && bestFridge.isSub ? 1 : 0) + (bestWasher && bestWasher.isSub ? 1 : 0);
-
-            const renderBestTag = (matchObj, label) => {
-                if (matchObj) {
-                    if (matchObj.isSub) return `<span class="ls-tag sm on">&#10003; ${label}</span>`;
-                    return `<span class="ls-tag sm" style="background:#eef5ff; color:#0d6efd; border-color:#b6d4fe;">! ${label} (일반)</span>`;
+    // 부분집합 탐색 (최소 일시불->구독 전환 품목 도출용)
+    function findMinimalCashConversion(subItems, cashItems, targetCheckFn) {
+        const n = cashItems.length;
+        for (let size = 1; size <= Math.min(n, 4); size++) {
+            let found = null;
+            const comb = (start, chosen) => {
+                if (found) return;
+                if (chosen.length === size) {
+                    const res = solveHomeCartOptimal([...subItems, ...chosen]);
+                    if (targetCheckFn(res, chosen)) found = { res, chosen: [...chosen] };
+                    return;
                 }
-                return `<span class="ls-tag sm off">${label}</span>`;
+                for (let i = start; i < n; i++) {
+                    chosen.push(cashItems[i]);
+                    comb(i + 1, chosen);
+                    chosen.pop();
+                }
             };
-
-            let bestTags = renderBestTag(bestTv, 'TV 대상모델') + ' ' + 
-                           renderBestTag(bestFridge, '냉장고 대상모델') + ' ' + 
-                           renderBestTag(bestWasher, '세탁기 대상모델');
-
-            let bestStatusClass = 'off';
-            let bestBadgeHtml = '';
-
-            if (bestMatchedCount === 3) {
-                if (bestSubCount === 3) {
-                    bestStatusClass = 'ok';
-                    bestBadgeHtml = '<span class="ls-badge ok">🎉 조건 달성</span>';
-                } else {
-                    bestStatusClass = 'blue';
-                    bestBadgeHtml = `<span class="ls-badge blue">구독 전환 ${3 - bestSubCount}개 필요</span>`;
-                }
-            } else if (bestMatchedCount === 2) {
-                bestStatusClass = 'coral';
-                bestBadgeHtml = '<span class="ls-badge coral">1개 모델 추가 필요</span>';
-            } else {
-                bestBadgeHtml = `<span class="ls-badge off">${3 - bestMatchedCount}개 모델 부족</span>`;
-            }
-
-            cardsHtml += `<div class="ls-pcard ${bestStatusClass}">
-                <div class="ls-pc-top">
-                    <div>
-                        <div class="ls-pname">웨딩 BEST-PICK</div>
-                        <div class="ls-pfull" style="color:#a50034; font-weight:bold;">추가할인 3.0% (희망조합)</div>
-                    </div>
-                    <div class="ls-badges">${bestBadgeHtml}</div>
-                </div>
-                <div class="ls-pc-req-label" style="margin-top:12px;">필요 제품군 (각 1개 이상)</div>
-                <div class="ls-cats" style="gap:6px">${bestTags}</div>
-            </div>`;
+            comb(0, []);
+            if (found) return found;
         }
-
-        document.getElementById('wdPackages').innerHTML = `<div class="ls-grid">${cardsHtml}</div>`;
+        return null;
     }
 
-    // 팝업 내부 이벤트 리스너 등록
-    window.addEventListener('DOMContentLoaded', function() {
-        const lsInput = document.getElementById('lsModelInput');
-        const lsDropdown = document.getElementById('lsDropdown');
-        if(lsInput && lsDropdown) {
-            lsInput.addEventListener('input',function(){
-                var qraw=lsInput.value.trim(); var q=qraw.toLowerCase();
-                if(!q){lsDropdown.classList.remove('show');return;}
-                var hits=(typeof LIFESTYLE_MODELS !== 'undefined' ? LIFESTYLE_MODELS : []).filter(function(m){return m.code.toLowerCase().indexOf(q)>-1 || m.category.toLowerCase().indexOf(q)>-1;});
-                var exact=lsFindModel(qraw)!==null; var h='';
-                if(hits.length===0) h+='<div class="ls-dd-note">목록에 없는 모델입니다.</div>';
-                else {
-                    h+=hits.slice(0,40).map(function(m){return '<div class="ls-dd-item" data-code="'+lsEscape(m.code)+'"><span>'+lsEscape(m.code)+'</span><span class="cat">'+lsEscape(m.category)+'</span></div>';}).join('');
-                    if(hits.length>40) h+='<div class="ls-dd-more">그 외 '+(hits.length-40)+'건 더... 검색어를 좁혀보세요</div>';
+    function evaluateWeddingPlan(tvList, refList, washList) {
+        if (!tvList.length || !refList.length || !washList.length) return { matched: false };
+        const cfg = (typeof WEDDING_PACKAGE_CONFIG !== 'undefined') ? WEDDING_PACKAGE_CONFIG : null;
+        if (cfg && Array.isArray(cfg.fixedPlans)) {
+            for (const plan of cfg.fixedPlans) {
+                const okTv = tvList.some(x => matchWeddingPattern(x.token, plan.combo['TV']));
+                const okRef = refList.some(x => matchWeddingPattern(x.token, plan.combo['냉장고']));
+                const okWash = washList.some(x => matchWeddingPattern(x.token, plan.combo['세탁기']));
+                if (okTv && okRef && okWash) {
+                    return { matched: true, plan, name: plan.name, shortName: plan.shortName, rate: plan.rate, isFixed: true };
                 }
-                if(!exact && qraw.length>0) h+='<div class="ls-dd-add" data-add="'+lsEscape(qraw)+'">&#9888; &lsquo;'+lsEscape(qraw)+'&rsquo; 직접 추가 (미대상 모델)</div>';
-                lsDropdown.innerHTML=h; lsDropdown.classList.add('show');
-            });
-            lsInput.addEventListener('keydown',function(e){
-                if(e.key!=='Enter') return; e.preventDefault();
-                var qraw=lsInput.value.trim(); if(!qraw) return;
-                var exact=null;
-                var models = (typeof LIFESTYLE_MODELS !== 'undefined' ? LIFESTYLE_MODELS : []);
-                for(var i=0;i<models.length;i++){if(models[i].code.toLowerCase()===qraw.toLowerCase()){exact=models[i];break;}}
-                if(exact) lsAddModel(exact.code); else lsAddUnregistered(qraw);
-                lsInput.value=''; lsDropdown.classList.remove('show'); lsInput.focus();
-            });
-            lsDropdown.addEventListener('click',function(e){
-                var add=e.target.closest('.ls-dd-add');
-                if(add){lsAddUnregistered(add.getAttribute('data-add')); lsInput.value=''; lsDropdown.classList.remove('show'); lsInput.focus(); return;}
-                var item=e.target.closest('.ls-dd-item'); if(!item)return;
-                lsAddModel(item.getAttribute('data-code')); lsInput.value=''; lsDropdown.classList.remove('show'); lsInput.focus();
-            });
-            document.addEventListener('click',function(e){if(!e.target.closest('.ls-search-box')) lsDropdown.classList.remove('show');});
-            document.getElementById('lsChips').addEventListener('click',function(e){var x=e.target.closest('.x'); if(!x)return; lsRemoveModel(parseInt(x.getAttribute('data-idx'),10));});
+            }
         }
-        
+        const bp = cfg && cfg.bestPick ? cfg.bestPick : { name: '웨딩 BEST-PICK 플랜', shortName: '베스트픽', rate: 0.03 };
+        return { matched: true, plan: bp, name: bp.name, shortName: bp.shortName, rate: bp.rate, isFixed: false };
+    }
+
+    function analyzeOptionPackage(modelText, optIdx) {
+        const D = getHomeDB();
+        const rawLines = String(modelText || '').split(/\r?\n/);
+        const linesInfo = [];
+
+        const subHomeByGroup = {};
+        const dupSubHome = [];
+        const cashHomeByGroup = {};
+
+        const wCats = ['TV', '냉장고', '세탁기'];
+        const subWedByCat = { 'TV': [], '냉장고': [], '세탁기': [] };
+        const cashWedByCat = { 'TV': [], '냉장고': [], '세탁기': [] };
+
+        rawLines.forEach(line => {
+            const trimmed = line.trim();
+            if (!trimmed || trimmed === '-') {
+                linesInfo.push({ raw: line, isSub: false, homeHit: null, wedHit: null });
+                return;
+            }
+            const isSub = /\[구독\]/i.test(line);
+            const stripped = line.replace(/\[구독\]/gi, ' ');
+            const tokens = stripped.match(/[A-Z0-9][A-Z0-9\-]{4,}(?:\.[A-Z0-9]+)?/gi) || [];
+
+            let homeHit = null;
+            let wedHit = null;
+            for (const tk of tokens) {
+                if (!homeHit) homeHit = matchHomeModelToken(tk);
+                if (!wedHit) wedHit = matchWeddingModelToken(tk);
+                if (homeHit && wedHit) break;
+            }
+
+            if (homeHit) {
+                const itemObj = {
+                    g: homeHit.group,
+                    model: homeHit.key,
+                    token: homeHit.token,
+                    detail: homeHit.detail,
+                    space: (D.groups[homeHit.group] || ['리빙룸'])[0],
+                    manual: false,
+                    pref: null
+                };
+                if (isSub) {
+                    if (!subHomeByGroup[homeHit.group]) {
+                        subHomeByGroup[homeHit.group] = itemObj;
+                    } else {
+                        dupSubHome.push(itemObj);
+                    }
+                } else {
+                    if (!cashHomeByGroup[homeHit.group]) {
+                        cashHomeByGroup[homeHit.group] = itemObj;
+                    }
+                }
+            }
+
+            if (wedHit && subWedByCat[wedHit.group]) {
+                const wObj = { cat: wedHit.group, model: wedHit.token, pattern: wedHit.pattern, detail: wedHit.detail, token: wedHit.token, isSub };
+                if (isSub) subWedByCat[wedHit.group].push(wObj);
+                else cashWedByCat[wedHit.group].push(wObj);
+            }
+
+            linesInfo.push({ raw: line, isSub, homeHit, wedHit });
+        });
+
+        const subHomeItems = Object.values(subHomeByGroup).slice(0, HP_MAXN * 3);
+        const cashHomeItems = Object.values(cashHomeByGroup).filter(x => !subHomeByGroup[x.g]);
+
+        const curHome = solveHomeCartOptimal(subHomeItems);
+        const allHome = solveHomeCartOptimal([...subHomeItems, ...cashHomeItems]);
+
+        const badges = [];
+
+        // 1) 홈 패키지 배지 생성 (기본 상시 감지)
+        if (curHome.activeSpaces.length > 0) {
+            const activeSummary = curHome.activeSpaces
+                .map(s => `${HP_SHORT[s]}(${Math.min(curHome.counts[s], HP_MAXN)}) ${hpPct(hpRate(curHome.counts[s]))}`)
+                .join(' · ');
+            badges.push({ cls: 'pkg-badge-ok', text: `🏠 ${activeSummary}`, tab: 'home' });
+
+            // 이미 성립되었더라도 견적 내 일시불 모델을 구독 전환 시 할인율 상승 또는 타 공간 추가 성립 가능 시 안내
+            if (cashHomeItems.length > 0 && allHome.ben > curHome.ben + 1e-9) {
+                const upg = findMinimalCashConversion(subHomeItems, cashHomeItems, (res) => res.ben > curHome.ben + 1e-9);
+                if (upg) {
+                    const names = upg.chosen.map(x => hpShortGroupName(x.g)).join('·');
+                    const improvedSpace = HP_SPACES.find(s => hpRate(upg.res.counts[s]) > hpRate(curHome.counts[s]));
+                    if (improvedSpace) {
+                        const newRate = hpPct(hpRate(upg.res.counts[improvedSpace]));
+                        badges.push({ cls: 'pkg-badge-convert', text: `🔄 ${names} 구독시 ${HP_SHORT[improvedSpace]} ${newRate}`, tab: 'home' });
+                    }
+                }
+            } else {
+                // 다른 공간에 2품목이 이미 담겨 있어 1개만 추가하면 추가 패키지 성립되는 경우
+                const nearSpace = HP_SPACES.find(s => curHome.counts[s] === 2);
+                if (nearSpace) {
+                    const ex = suggestMissingHomeItems(nearSpace, subHomeItems, 1);
+                    badges.push({ cls: 'pkg-badge-part', text: `+${HP_SHORT[nearSpace]} 1개(${ex} 등)시 1.0%`, tab: 'home' });
+                }
+            }
+        } else if (subHomeItems.length > 0 || cashHomeItems.length > 0) {
+            // 현재 미성립 상태 -> ① 일시불 모델 구독 전환만으로 성립 가능한지 확인
+            if (allHome.activeSpaces.length > 0) {
+                const conv = findMinimalCashConversion(subHomeItems, cashHomeItems, (res) => res.activeSpaces.length > 0);
+                if (conv) {
+                    const sp = conv.res.activeSpaces[0];
+                    const names = conv.chosen.map(x => hpShortGroupName(x.g)).join('·');
+                    const rText = hpPct(hpRate(conv.res.counts[sp]));
+                    badges.push({ cls: 'pkg-badge-convert', text: `🏠 ${names} 구독전환시 ${HP_SHORT[sp]} ${rText}`, tab: 'home' });
+                }
+            } else {
+                // ② 부분 감지 (1~2품목): 가장 성립에 가까운 공간 기준으로 추가/전환 안내
+                let bestSpace = null;
+                let bestScore = -1;
+                HP_SPACES.forEach(s => {
+                    const sSub = subHomeItems.filter(i => (D.groups[i.g] || []).includes(s));
+                    const sCash = cashHomeItems.filter(i => (D.groups[i.g] || []).includes(s));
+                    const total = sSub.length + sCash.length;
+                    if (total === 0) return;
+                    const score = sSub.length * 10 + sCash.length * 8;
+                    if (score > bestScore) { bestScore = score; bestSpace = s; }
+                });
+                if (bestSpace) {
+                    const sSub = subHomeItems.filter(i => (D.groups[i.g] || []).includes(bestSpace));
+                    const sCash = cashHomeItems.filter(i => (D.groups[i.g] || []).includes(bestSpace));
+                    const needAdd = Math.max(1, 3 - (sSub.length + sCash.length));
+                    const ex = suggestMissingHomeItems(bestSpace, [...sSub, ...sCash], needAdd === 1 ? 2 : 1);
+
+                    if (sCash.length === 0) {
+                        badges.push({
+                            cls: 'pkg-badge-part',
+                            text: `🏠 ${HP_SHORT[bestSpace]}(${sSub.length}/3) +${ex} 등 ${needAdd}개시 1.0%`,
+                            tab: 'home'
+                        });
+                    } else if (sSub.length > 0) {
+                        const cNames = sCash.map(x => hpShortGroupName(x.g)).join('·');
+                        badges.push({
+                            cls: 'pkg-badge-part',
+                            text: `🏠 ${cNames} 구독 +${ex} 등 ${needAdd}개시 ${HP_SHORT[bestSpace]} 1.0%`,
+                            tab: 'home'
+                        });
+                    } else {
+                        const cNames = sCash.map(x => hpShortGroupName(x.g)).join('·');
+                        badges.push({
+                            cls: 'pkg-badge-part',
+                            text: `🏠 ${cNames} 구독 +${needAdd}개시 ${HP_SHORT[bestSpace]} 1.0%`,
+                            tab: 'home'
+                        });
+                    }
+                }
+            }
+        }
+
+        // 2) 웨딩 패키지 배지 생성 (혼수고객 체크박스 ON 일 때만 표시)
+        const haveSubWed = wCats.filter(c => subWedByCat[c].length > 0);
+        const haveAnyWed = wCats.filter(c => subWedByCat[c].length > 0 || cashWedByCat[c].length > 0);
+
+        if (isWeddingMode && haveAnyWed.length > 0) {
+            if (haveSubWed.length === 3) {
+                const wEval = evaluateWeddingPlan(subWedByCat['TV'], subWedByCat['냉장고'], subWedByCat['세탁기']);
+                if (wEval.matched) {
+                    badges.push({
+                        cls: 'pkg-badge-wed-ok',
+                        text: `💍 ${wEval.shortName} ${(wEval.rate * 100).toFixed(1)}%`,
+                        tab: 'wedding'
+                    });
+                }
+            } else if (haveAnyWed.length === 3) {
+                const needConv = wCats.filter(c => subWedByCat[c].length === 0);
+                const mergedTv = [...subWedByCat['TV'], ...cashWedByCat['TV']];
+                const mergedRef = [...subWedByCat['냉장고'], ...cashWedByCat['냉장고']];
+                const mergedWash = [...subWedByCat['세탁기'], ...cashWedByCat['세탁기']];
+                const wEval = evaluateWeddingPlan(mergedTv, mergedRef, mergedWash);
+                const planLabel = wEval.matched ? `${wEval.shortName} ${(wEval.rate * 100).toFixed(1)}%` : '웨딩 3.0%~';
+                badges.push({
+                    cls: 'pkg-badge-wed-convert',
+                    text: `💍 ${needConv.join('·')} 구독전환시 ${planLabel}`,
+                    tab: 'wedding'
+                });
+            } else {
+                const missingCats = wCats.filter(c => !haveAnyWed.includes(c));
+                const convCats = wCats.filter(c => subWedByCat[c].length === 0 && cashWedByCat[c].length > 0);
+                if (convCats.length === 0) {
+                    badges.push({
+                        cls: 'pkg-badge-wed-part',
+                        text: `💍 웨딩(${haveSubWed.length}/3) +${missingCats.join('·')} 추가시 3.0%~`,
+                        tab: 'wedding'
+                    });
+                } else {
+                    badges.push({
+                        cls: 'pkg-badge-wed-part',
+                        text: `💍 ${convCats.join('·')} 구독 +${missingCats.join('·')}시 웨딩 3.0%~`,
+                        tab: 'wedding'
+                    });
+                }
+            }
+        }
+
+        return {
+            optIdx,
+            linesInfo,
+            subHomeItems,
+            cashHomeItems,
+            dupSubHome,
+            subWedByCat,
+            cashWedByCat,
+            badges
+        };
+    }
+
+    function analyzeAllResultOptions(results) {
+        homeLookupCache = null;
+        optionPkgAnalysis = (results || []).map((item, idx) => analyzeOptionPackage(item.model, idx));
+    }
+
+    function renderHeaderMiniBadges(optIdx) {
+        const info = optionPkgAnalysis[optIdx];
+        if (!info || !info.badges.length) return '';
+        const itemsHtml = info.badges.map(b =>
+            `<span class="th-pkg-badge ${b.cls}" onclick="openPackageModal(${optIdx}, '${b.tab}')" title="클릭하여 패키지 시각화 창 열기">${escapeHtmlStr(b.text)}</span>`
+        ).join('');
+        return `<div class="th-pkg-mini">${itemsHtml}</div>`;
+    }
+
+    function renderModelCellWithPackages(modelText, optIdx) {
+        if (!modelText || modelText === '-') return '-';
+        const info = optionPkgAnalysis[optIdx];
+        if (!info) return escapeHtmlStr(modelText);
+
+        let guideHtml = '';
+        if (info.badges.length > 0) {
+            guideHtml = `<div class="pkg-guide-wrap">` + info.badges.map(b =>
+                `<span class="pkg-guide-badge ${b.cls}" onclick="openPackageModal(${optIdx}, '${b.tab}')" title="클릭하여 패키지 구성 시각화 보기">${escapeHtmlStr(b.text)}</span>`
+            ).join('') + `</div>`;
+        }
+
+        const renderedLines = info.linesInfo.map(li => {
+            const safeLine = escapeHtmlStr(li.raw);
+            const hasHome = !!li.homeHit;
+            const hasWed = isWeddingMode && !!li.wedHit;
+            if (!hasHome && !hasWed) return safeLine;
+
+            if (li.isSub) {
+                if (hasWed) {
+                    const tip = `웨딩패키지(${li.wedHit.group})${hasHome ? ' / 홈패키지(' + hpGroupName(li.homeHit.group) + ')' : ''} 대상 · 클릭하여 보기`;
+                    return `<span class="pkg-line pkg-line-wed-sub" onclick="openPackageModal(${optIdx}, 'wedding')" title="${escapeHtmlStr(tip)}">${safeLine}</span>`;
+                }
+                const tip = `홈패키지(${hpGroupName(li.homeHit.group)}) 대상 · 클릭하여 보기`;
+                return `<span class="pkg-line pkg-line-home-sub" onclick="openPackageModal(${optIdx}, 'home')" title="${escapeHtmlStr(tip)}">${safeLine}</span>`;
+            } else {
+                const targetTab = (hasWed && !hasHome) ? 'wedding' : 'home';
+                const labelName = hasWed ? `웨딩(${li.wedHit.group})` : `홈패키지(${hpGroupName(li.homeHit.group)})`;
+                const tip = `${labelName} 대상 모델 (현재 일시불 · 구독 전환 시 패키지 적용 가능) · 클릭하여 시뮬레이션`;
+                return `<span class="pkg-line pkg-line-cash" onclick="openPackageModal(${optIdx}, '${targetTab}')" title="${escapeHtmlStr(tip)}">${safeLine}</span>`;
+            }
+        }).join('\n');
+
+        return `${guideHtml}<div class="pkg-lines-block">${renderedLines}</div>`;
+    }
+
+    function toggleWeddingMode(checked) {
+        isWeddingMode = !!checked;
+        const lbl = document.getElementById('weddingToggleLabel');
+        if (lbl) lbl.classList.toggle('active', isWeddingMode);
+        if (latestResults && latestResults.length) {
+            renderQuoteTable(latestResults);
+            applyModelRowVisibility();
+        }
+    }
+
+    // =========================================================
+    // 🖼️ 패키지 시각화 모달 제어 (홈패키지.html 100% 호환 + 웨딩 뷰)
+    // =========================================================
+    let hpModalOptIdx = 0;
+    let hpModalTab = 'home'; // 'home' | 'wedding'
+    let hpCart = [];
+    let wedSimSlots = { 'TV': null, '냉장고': null, '세탁기': null };
+    let hpSugIndex = 0;
+    let hpSugList = [];
+
+    function hpShowToast(msg, type) {
+        const t = document.getElementById('hpToast');
+        if (!t) return;
+        t.textContent = msg;
+        t.className = 'show ' + (type || '');
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => { t.className = ''; }, 3100);
+    }
+
+    function openPackageModal(optIdx, preferTab) {
+        if (!optionPkgAnalysis || !optionPkgAnalysis.length) return;
+        hpModalOptIdx = Math.max(0, Math.min(optIdx || 0, optionPkgAnalysis.length - 1));
+        if (preferTab === 'wedding' && isWeddingMode) {
+            hpModalTab = 'wedding';
+        } else {
+            hpModalTab = 'home';
+        }
+
+        const D = getHomeDB();
+        const floorImg = document.getElementById('hpFloorImg');
+        if (floorImg && !floorImg.getAttribute('src') && D.floorplanImage) {
+            floorImg.src = D.floorplanImage;
+        }
+
+        loadOptionIntoModal(hpModalOptIdx);
+        document.getElementById('pkgModalOverlay').style.display = 'flex';
+    }
+
+    function closePackageModal() {
+        document.getElementById('pkgModalOverlay').style.display = 'none';
+        document.getElementById('hpTieModal').classList.remove('show');
+    }
+
+    function handlePkgOverlayClick(e) {
+        if (e.target === document.getElementById('pkgModalOverlay')) {
+            closePackageModal();
+        }
+    }
+
+    function switchModalOption(optIdx) {
+        hpModalOptIdx = optIdx;
+        loadOptionIntoModal(optIdx);
+    }
+
+    function switchModalTab(tab) {
+        hpModalTab = tab;
+        renderModalHeaderAndViews();
+    }
+
+    function loadOptionIntoModal(optIdx) {
+        const info = optionPkgAnalysis[optIdx];
+        if (!info) return;
+
+        // 1) 홈 패키지 카트 초기화 (해당 안의 [구독] 모델 자동 적재 및 최적 배치)
+        hpCart = info.subHomeItems.map(x => ({ ...x, manual: false, pref: null }));
+        hpAssign();
+
+        // 2) 웨딩 패키지 슬롯 초기화 (해당 안의 [구독] 웨딩 모델 적재)
+        wedSimSlots = {
+            'TV': info.subWedByCat['TV'][0] ? { ...info.subWedByCat['TV'][0] } : null,
+            '냉장고': info.subWedByCat['냉장고'][0] ? { ...info.subWedByCat['냉장고'][0] } : null,
+            '세탁기': info.subWedByCat['세탁기'][0] ? { ...info.subWedByCat['세탁기'][0] } : null
+        };
+
+        const restoreLabel = `${optIdx + 1}안 구성 복원`;
+        const r1 = document.getElementById('hpRestoreBtn');
+        const r2 = document.getElementById('wedRestoreBtn');
+        if (r1) r1.textContent = restoreLabel;
+        if (r2) r2.textContent = restoreLabel;
+
+        renderModalHeaderAndViews();
+    }
+
+    function restoreOptionToModal() {
+        loadOptionIntoModal(hpModalOptIdx);
+        hpShowToast(`${hpModalOptIdx + 1}안의 감지 모델 구성으로 복원했습니다.`, 'info');
+    }
+
+    function renderModalHeaderAndViews() {
+        // 안(옵션) 선택 버튼
+        const optTabs = document.getElementById('hpOptTabs');
+        if (optTabs) {
+            optTabs.innerHTML = optionPkgAnalysis.map((_, i) =>
+                `<button type="button" class="hp-opt-btn ${i === hpModalOptIdx ? 'active' : ''}" onclick="switchModalOption(${i})">${i + 1}안</button>`
+            ).join('');
+        }
+
+        // 모드 탭 (혼수고객 체크 시에만 웨딩 탭 노출)
+        const modeTabs = document.getElementById('hpModeTabs');
+        if (modeTabs) {
+            if (isWeddingMode) {
+                modeTabs.innerHTML =
+                    `<button type="button" class="hp-mode-btn ${hpModalTab === 'home' ? 'active-home' : ''}" onclick="switchModalTab('home')">🏠 홈 패키지</button>` +
+                    `<button type="button" class="hp-mode-btn ${hpModalTab === 'wedding' ? 'active-wed' : ''}" onclick="switchModalTab('wedding')">💍 웨딩 패키지</button>`;
+            } else {
+                hpModalTab = 'home';
+                modeTabs.innerHTML = '';
+            }
+        }
+
+        const titleEl = document.getElementById('hpModalTitle');
+        const chEl = document.getElementById('hpChannelBadge');
+        const ruleEl = document.getElementById('hpRuleText');
+        const homeView = document.getElementById('hpViewHome');
+        const wedView = document.getElementById('hpViewWedding');
+        const D = getHomeDB();
+
+        if (hpModalTab === 'wedding') {
+            if (titleEl) titleEl.innerHTML = `우리집 구독 <b>웨딩 패키지</b> 구성 (${hpModalOptIdx + 1}안)`;
+            if (chEl) chEl.textContent = '혼수전용';
+            if (ruleEl) ruleEl.textContent = '웨딩 120(3.7%) · 웨딩 95(3.6%) · 웨딩 85(3.2%) · BEST-PICK(3.0%) │ 웨딩 판매경로 필수';
+            if (homeView) homeView.style.display = 'none';
+            if (wedView) wedView.style.display = 'grid';
+            wedRenderAll();
+        } else {
+            if (titleEl) titleEl.innerHTML = `우리집 구독 <b>홈 패키지</b> 찾기 (${hpModalOptIdx + 1}안)`;
+            if (chEl) chEl.textContent = D.channel || '전매';
+            if (ruleEl) ruleEl.textContent = '같은 패키지 3제품 1.0% · 4제품 1.5% · 5~6제품 2.0% │ 패키지 간 합산 불가 · 패키지별 독립 적용';
+            if (homeView) homeView.style.display = 'grid';
+            if (wedView) wedView.style.display = 'none';
+            hpRenderAll();
+        }
+    }
+
+    // ----------------- 홈 패키지 시각화 조작 함수 -----------------
+    function hpCounts() {
+        const c = {};
+        HP_SPACES.forEach(s => c[s] = 0);
+        hpCart.forEach(i => { if (c[i.space] !== undefined) c[i.space]++; });
+        return c;
+    }
+
+    function hpAssign(forced) {
+        const b = solveHomeCartOptimal(hpCart, forced);
+        if (!b || (!b.pick.length && b.free && b.free.length)) return false;
+        (b.free || []).forEach((it, k) => { it.space = b.pick[k]; });
+        if (forced) {
+            Object.entries(forced).forEach(([g, s]) => {
+                const it = hpCart.find(i => i.g === g);
+                if (it) it.space = s;
+            });
+        }
+        return true;
+    }
+
+    function hpAdd(g, modelKey) {
+        const D = getHomeDB();
+        if (hpCart.some(i => i.g === g)) {
+            hpShowToast(`동일 제품군/모델 2대 이상은 패키지 중복 적용이 불가합니다. (${hpGroupName(g)})`, 'warn');
+            return false;
+        }
+        const sp = D.groups[g];
+        if (!sp || !sp.length) return false;
+        if (!hpIsShared(g) && hpCounts()[sp[0]] >= HP_MAXN) {
+            hpShowToast(`${sp[0]} 패키지는 6제품까지만 등록 가능합니다.`, 'warn');
+            return false;
+        }
+        const detail = (modelKey && D.models[modelKey]) ? D.models[modelKey][1] : '';
+        const item = { g, model: modelKey || null, detail, space: sp[0], manual: false, pref: null };
+        hpCart.push(item);
+
+        if (!hpIsShared(g)) {
+            if (!hpAssign()) {
+                hpCart.pop();
+                hpAssign();
+                hpShowToast('각 패키지는 6제품까지만 등록 가능합니다.', 'warn');
+                return false;
+            }
+            hpRenderAll();
+            return true;
+        }
+
+        const res = sp.map(s => {
+            const f = {}; f[g] = s;
+            const b = solveHomeCartOptimal(hpCart, f);
+            const valid = b && (b.pick.length === b.free.length);
+            return valid ? { s, b } : null;
+        }).filter(Boolean);
+
+        if (!res.length) {
+            hpCart.pop();
+            hpAssign();
+            hpShowToast('배정 가능한 패키지가 없습니다. 각 패키지는 6제품까지만 등록 가능합니다.', 'warn');
+            return false;
+        }
+
+        const top = res.reduce((a, r) => !a || hpBetterScore(r.b.sc.slice(0, 2), a.b.sc.slice(0, 2)) ? r : a, null);
+        const ties = res.filter(r => Math.abs(r.b.sc[0] - top.b.sc[0]) < 1e-9 && Math.abs(r.b.sc[1] - top.b.sc[1]) < 1e-9);
+
+        if (ties.length > 1) {
+            const f = {}; f[g] = ties[0].s;
+            hpAssign(f);
+            hpRenderAll();
+            hpAskTie(item, ties.map(r => r.s));
+        } else {
+            const f = {}; f[g] = top.s;
+            hpAssign(f);
+            item.pref = top.s;
+            hpRenderAll();
+            hpShowToast(`${hpGroupName(g)}(${hpStag(g)}) → ${top.s} 패키지에 자동 배치했어요.`, 'info');
+        }
+        return true;
+    }
+
+    function hpAskTie(item, opts) {
+        document.getElementById('hpTieQuestion').textContent = `${hpGroupName(item.g)}을(를) 어느 패키지에 넣을까요?`;
+        document.getElementById('hpTieOpts').innerHTML = opts.map(s =>
+            `<button type="button" style="background:${HP_COLORS[s]}" onclick="hpChooseTie('${item.g}','${s}')">${s} 패키지</button>`
+        ).join('');
+        document.getElementById('hpTieModal').classList.add('show');
+    }
+
+    function hpChooseTie(g, s) {
+        document.getElementById('hpTieModal').classList.remove('show');
+        const it = hpCart.find(i => i.g === g);
+        if (!it) return;
+        it.pref = s;
+        const f = {}; f[g] = s;
+        hpAssign(f);
+        hpRenderAll();
+    }
+
+    function hpRemove(g) {
+        hpCart = hpCart.filter(i => i.g !== g);
+        hpAssign();
+        hpRenderAll();
+    }
+
+    function hpMove(g, s) {
+        const it = hpCart.find(i => i.g === g);
+        if (!it || it.space === s) return;
+        if (hpCounts()[s] >= HP_MAXN) {
+            hpShowToast(`${s} 패키지는 6제품까지만 등록 가능합니다.`, 'warn');
+            return;
+        }
+        it.space = s;
+        it.manual = true;
+        it.pref = s;
+        hpAssign();
+        hpRenderAll();
+    }
+
+    function hpToggle(g) {
+        hpCart.some(i => i.g === g) ? hpRemove(g) : hpAdd(g, null);
+    }
+
+    function hpResetAll() {
+        hpCart = [];
+        hpRenderAll();
+    }
+
+    function hpDrawGroups() {
+        const D = getHomeDB();
+        const c = hpCounts();
+        const el = document.getElementById('hpGroups');
+        if (!el) return;
+        el.innerHTML = HP_SPACES.map(s =>
+            `<div class="hp-grp"><div class="t"><span class="hp-dot" style="background:${HP_COLORS[s]}"></span>${s} 패키지 <span style="font-weight:400;color:#888;font-size:12px">(${c[s]}제품)</span></div><div class="hp-btns">` +
+            (D.order[s] || []).map(g => {
+                const it = hpCart.find(i => i.g === g);
+                const cls = it ? (it.space === s ? 'sel' : 'selo') : '';
+                return `<button type="button" class="${cls}" onclick="hpToggle('${g}')">${hpGroupName(g)}${hpIsShared(g) ? ' <span class="s">' + hpStag(g) + '</span>' : ''}</button>`;
+            }).join('') + `</div></div>`
+        ).join('');
+    }
+
+    function hpDrawSvg() {
+        const D = getHomeDB();
+        const svg = document.getElementById('hpSvg');
+        if (!svg) return;
+        const c = hpCounts();
+        svg.querySelectorAll('.dyn').forEach(e => e.remove());
+        const NS = 'http://www.w3.org/2000/svg';
+
+        HP_SPACES.forEach(s => {
+            (D.polys[s] || []).forEach(poly => {
+                const p = document.createElementNS(NS, 'polygon');
+                p.setAttribute('points', poly.map(x => x.join(',')).join(' '));
+                p.setAttribute('class', 'dyn room ' + (c[s] >= 3 ? 'ok' : c[s] > 0 ? 'part' : ''));
+                svg.appendChild(p);
+            });
+        });
+
+        Object.entries(D.spots || {}).forEach(([k, [x, y]]) => {
+            const [g, s] = k.split('|');
+            if (!D.groups[g] || !D.groups[g].includes(s)) return;
+            const it = hpCart.find(i => i.g === g && i.space === s);
+            const el = document.createElementNS(NS, 'g');
+            el.setAttribute('class', 'dyn spot' + (it ? ' on' : '') + (it && c[s] < 3 ? ' out' : ''));
+            el.innerHTML = `<circle class="hit" cx="${x}" cy="${y}" r="38"/><circle class="ring" cx="${x}" cy="${y}" r="30"/><circle class="core" cx="${x}" cy="${y}" r="9"/><text class="tip" x="${x}" y="${y - 40}" text-anchor="middle">${g === 'DIOS' ? '상냉장' : hpGroupName(g)}</text>`;
+            el.onclick = () => {
+                const cur = hpCart.find(i => i.g === g);
+                if (!cur) hpAdd(g, null);
+                else if (cur.space !== s && hpIsShared(g)) hpMove(g, s);
+                else hpRemove(g);
+            };
+            svg.appendChild(el);
+        });
+
+        const BP = { '키친': [580, 215], '리빙룸': [520, 850], '런드리룸': [1190, 72] };
+        HP_SPACES.forEach(s => {
+            if (c[s] < 3) return;
+            const [x, y] = BP[s];
+            const t = `${s} ${Math.min(c[s], HP_MAXN)}제품 · ${hpPct(hpRate(c[s]))}`;
+            const w = t.length * 21 + 40;
+            const b = document.createElementNS(NS, 'g');
+            b.setAttribute('class', 'dyn badge');
+            b.innerHTML = `<rect x="${x - w / 2}" y="${y - 26}" width="${w}" height="50" rx="20" fill="#1fb85a" filter="url(#hpGlow)"/><text x="${x}" y="${y + 9}" text-anchor="middle">${t}</text>`;
+            svg.appendChild(b);
+        });
+    }
+
+    function hpDrawStat() {
+        const c = hpCounts();
+        const el = document.getElementById('hpRstat');
+        if (!el) return;
+        el.innerHTML = HP_SPACES.map(s => {
+            const n = c[s];
+            let cls = '', hint = '제품을 담아주세요';
+            if (n > 0 && n < 3) {
+                cls = 'part';
+                hint = `${3 - n}개 더 담으면 1.0%`;
+            } else if (n >= 3) {
+                cls = 'ok';
+                const nx = n < HP_MAXN ? hpRate(n + 1) : 0;
+                hint = nx > hpRate(n) ? `1개 더 담으면 ${hpPct(nx)}` : '최대 할인율 적용';
+            }
+            return `<div class="hp-rs ${cls}"><b style="color:${HP_COLORS[s]}">${s}</b> ${n}제품${n >= 3 ? ' · <b>' + hpPct(hpRate(n)) + '</b>' : ''}<div class="hint">${hint}</div></div>`;
+        }).join('');
+    }
+
+    function hpDrawCart() {
+        const D = getHomeDB();
+        const c = hpCounts();
+        const el = document.getElementById('hpCart');
+        if (el) {
+            el.innerHTML = hpCart.length ? hpCart.map(i => {
+                const ok = c[i.space] >= 3;
+                const sw = hpIsShared(i.g)
+                    ? `<div class="hp-sw">${D.groups[i.g].map(s => `<button type="button" class="${s === i.space ? 'on' : ''}" onclick="hpMove('${i.g}','${s}')">${s}</button>`).join('')}</div>`
+                    : '';
+                const det = i.model && D.models[i.model] ? D.models[i.model][1] : (i.detail || '');
+                const md = i.model ? `${i.model}${det ? ' · ' + det : ''}` : '제품군 선택 (시뮬레이션)';
+                return `<div class="it"><span class="hp-tag" style="background:${HP_COLORS[i.space]}">${i.space}</span><div class="nm">${hpGroupName(i.g)}${hpIsShared(i.g) ? '<span class="hp-sh">' + hpStag(i.g) + '</span>' : ''}<div class="md">${escapeHtmlStr(md)}</div>${sw}</div><span class="hp-st ${ok ? 'ok' : 'no'}">${ok ? '적용' : '미해당'}</span><button type="button" class="hp-x" onclick="hpRemove('${i.g}')">✕</button></div>`;
+            }).join('') : '<div style="color:#999;font-size:13px;padding:6px 0;">선택된 구독 대상 제품이 없습니다.</div>';
+        }
+
+        // 현재 안에 포함된 일시불(비구독) 대상 모델 원클릭 구독 전환 시뮬레이션 버튼
+        const info = optionPkgAnalysis[hpModalOptIdx];
+        const convWrap = document.getElementById('hpConvertWrap');
+        if (convWrap) {
+            const availCash = (info ? info.cashHomeItems : []).filter(x => !hpCart.some(cItem => cItem.g === x.g));
+            if (availCash.length > 0) {
+                convWrap.innerHTML = `<div class="hp-convert-box"><div class="hp-convert-title">🔄 ${hpModalOptIdx + 1}안 내 일시불 모델 (클릭 시 구독 전환 시뮬레이션)</div>` +
+                    availCash.map(x =>
+                        `<button type="button" class="hp-convert-chip" onclick="hpAdd('${x.g}', '${x.model}')">+ ${hpGroupName(x.g)} (${escapeHtmlStr(x.token)})</button>`
+                    ).join('') + `</div>`;
+            } else {
+                convWrap.innerHTML = '';
+            }
+        }
+
+        // 동일 제품군 중복 모델 안내
+        const dupEl = document.getElementById('hpDupNotice');
+        if (dupEl) {
+            if (info && info.dupSubHome && info.dupSubHome.length > 0) {
+                const dupTxt = info.dupSubHome.map(d => `${hpGroupName(d.g)}(${d.token})`).join(', ');
+                dupEl.innerHTML = `<div style="font-size:11px;color:#b45309;margin-top:6px;text-align:left;">※ 동일 제품군 중복 제외: ${escapeHtmlStr(dupTxt)}</div>`;
+            } else {
+                dupEl.innerHTML = '';
+            }
+        }
+    }
+
+    function hpDrawRes() {
+        const c = hpCounts();
+        const pk = HP_SPACES.filter(s => c[s] >= 3);
+        const el = document.getElementById('hpRes');
+        if (!el) return;
+        el.innerHTML = pk.length
+            ? pk.map(s => `<div class="pk">${s} 패키지(${Math.min(c[s], HP_MAXN)}제품)<span>${hpPct(hpRate(c[s]))}</span></div>`).join('')
+              + (hpCart.some(i => c[i.space] < 3) ? '<div class="rf">※ 미해당 제품은 패키지 할인에서 제외됩니다.</div>' : '')
+              + '<div class="rf">가장 많은 제품이 혜택을 받을 수 있는 최적의 패키지 구성을 만들었어요!</div>'
+            : '<div class="none">아직 해당되는 패키지가 없어요. (같은 패키지 내 3제품 이상 필요)</div>';
+    }
+
+    function hpRenderAll() {
+        hpDrawGroups();
+        hpDrawSvg();
+        hpDrawStat();
+        hpDrawCart();
+        hpDrawRes();
+    }
+
+    function initHomePackageSearch() {
+        const q = document.getElementById('hpSearchInput');
+        const sug = document.getElementById('hpSug');
+        if (!q || !sug) return;
+
+        function showSug() {
+            const D = getHomeDB();
+            const modelsList = Object.keys(D.models || {}).sort();
+            const v = q.value.trim().toUpperCase();
+            if (!v) { sug.style.display = 'none'; return; }
+            hpSugList = modelsList.filter(m => m.toUpperCase().includes(v)).slice(0, 15);
+            hpSugIndex = 0;
+            if (!hpSugList.length) {
+                sug.innerHTML = `<div><div class="f">대상 모델이 아닙니다 (${D.channel || '전매'} 기준)</div></div>`;
+                sug.style.display = 'block';
+                return;
+            }
+            sug.innerHTML = hpSugList.map((m, k) => {
+                const [g, d] = D.models[m];
+                const roomInfo = hpIsShared(g) ? hpStag(g) + ' 공용' : (D.groups[g] ? D.groups[g][0] : '');
+                return `<div class="${k === 0 ? 'on' : ''}" onmousedown="hpPickModel('${m}')"><div class="m">${escapeHtmlStr(m)}</div><div class="f">${hpGroupName(g)}${d ? ' · ' + escapeHtmlStr(d) : ''} · ${roomInfo}</div></div>`;
+            }).join('');
+            sug.style.display = 'block';
+        }
+
+        q.addEventListener('input', showSug);
+        q.addEventListener('blur', () => setTimeout(() => { sug.style.display = 'none'; }, 160));
+        q.addEventListener('keydown', e => {
+            const items = sug.querySelectorAll('div[onmousedown]');
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (!items.length) return;
+                hpSugIndex = (hpSugIndex + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+                items.forEach((d, k) => d.classList.toggle('on', k === hpSugIndex));
+                items[hpSugIndex].scrollIntoView({ block: 'nearest' });
+            }
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const D = getHomeDB();
+                const modelsList = Object.keys(D.models || {});
+                const v = q.value.trim().toUpperCase();
+                const exact = modelsList.find(m => m.toUpperCase() === v || m.split('.')[0].toUpperCase() === v);
+                if (exact) hpPickModel(exact);
+                else if (hpSugList.length) hpPickModel(hpSugList[hpSugIndex]);
+                else hpShowToast('홈 패키지 대상 모델이 아닙니다.', 'warn');
+            }
+        });
+    }
+
+    function hpPickModel(m) {
+        const D = getHomeDB();
+        if (!D.models[m]) return;
+        if (hpAdd(D.models[m][0], m)) {
+            const q = document.getElementById('hpSearchInput');
+            const sug = document.getElementById('hpSug');
+            if (q) q.value = '';
+            if (sug) sug.style.display = 'none';
+        }
+    }
+
+    // ----------------- 💍 웨딩 패키지 시각화 조작 함수 -----------------
+    function wedPickModel(cat, pattern) {
+        if (typeof WEDDING_PACKAGE_MODELS === 'undefined') return;
+        const info = WEDDING_PACKAGE_MODELS[pattern];
+        if (!info) return;
+        const cleanCode = pattern.replace('*', '').split('.')[0];
+        if (wedSimSlots[cat] && wedSimSlots[cat].pattern === pattern) {
+            wedSimSlots[cat] = null;
+        } else {
+            wedSimSlots[cat] = { cat, model: pattern, pattern, detail: info[1] || '', token: cleanCode };
+        }
+        wedRenderAll();
+    }
+
+    function wedApplyFixedPlan(planId) {
+        const cfg = (typeof WEDDING_PACKAGE_CONFIG !== 'undefined') ? WEDDING_PACKAGE_CONFIG : null;
+        if (!cfg) return;
+        const plan = (cfg.fixedPlans || []).find(p => p.id === planId);
+        if (!plan) return;
+        ['TV', '냉장고', '세탁기'].forEach(cat => {
+            const pat = plan.combo[cat];
+            const clean = pat.replace('*', '').split('.')[0];
+            const hit = matchWeddingModelToken(clean);
+            wedSimSlots[cat] = {
+                cat,
+                model: pat,
+                pattern: hit ? hit.pattern : pat,
+                detail: hit ? hit.detail : plan.name,
+                token: clean
+            };
+        });
+        wedRenderAll();
+        hpShowToast(`${plan.name} (${(plan.rate * 100).toFixed(1)}%) 모델 조합을 적용했습니다.`, 'info');
+    }
+
+    function wedConvertCashSlot(cat) {
+        const info = optionPkgAnalysis[hpModalOptIdx];
+        if (!info || !info.cashWedByCat[cat] || !info.cashWedByCat[cat].length) return;
+        wedSimSlots[cat] = { ...info.cashWedByCat[cat][0], isSub: true };
+        wedRenderAll();
+        hpShowToast(`${cat} 일시불 모델을 구독으로 전환해 시뮬레이션했습니다.`, 'info');
+    }
+
+    function wedRemoveSlot(cat) {
+        wedSimSlots[cat] = null;
+        wedRenderAll();
+    }
+
+    function wedResetAll() {
+        wedSimSlots = { 'TV': null, '냉장고': null, '세탁기': null };
+        wedRenderAll();
+    }
+
+    function wedRenderAll() {
+        if (typeof WEDDING_PACKAGE_MODELS === 'undefined' || typeof WEDDING_PACKAGE_CONFIG === 'undefined') return;
+        const cats = ['TV', '냉장고', '세탁기'];
+        const catColors = { 'TV': '#1d5fa8', '냉장고': '#a50034', '세탁기': '#6b3fa0' };
+        const info = optionPkgAnalysis[hpModalOptIdx];
+
+        // 1) 좌측 Top 5 모델 선택 버튼
+        const grpEl = document.getElementById('wedModelGroups');
+        if (grpEl) {
+            grpEl.innerHTML = cats.map(cat => {
+                const entries = Object.entries(WEDDING_PACKAGE_MODELS).filter(([, v]) => v[0] === cat);
+                return `<div class="hp-grp"><div class="t"><span class="hp-dot" style="background:${catColors[cat]}"></span>${cat === 'TV' ? 'TV / 스바미2 Max (Top 5+)' : cat + ' (Top 5)'}</div><div class="hp-btns">` +
+                    entries.map(([pat, [, det]]) => {
+                        const active = wedSimSlots[cat] && (wedSimSlots[cat].pattern === pat || matchWeddingPattern(wedSimSlots[cat].token, pat));
+                        const shortCode = pat.split('.')[0];
+                        return `<button type="button" class="${active ? 'sel' : ''}" onclick="wedPickModel('${cat}','${pat}')" title="${escapeHtmlStr(det)}">${escapeHtmlStr(shortCode)}</button>`;
+                    }).join('') + `</div></div>`;
+            }).join('');
+        }
+
+        // 2) 중앙 3슬롯 현황 보드
+        const slotsEl = document.getElementById('wedSlotsGrid');
+        if (slotsEl) {
+            slotsEl.innerHTML = cats.map(cat => {
+                const cur = wedSimSlots[cat];
+                const cashCandidate = (!cur && info && info.cashWedByCat[cat] && info.cashWedByCat[cat][0]) ? info.cashWedByCat[cat][0] : null;
+                if (cur) {
+                    return `<div class="wed-slot ok">
+                        <div>
+                            <div class="wed-slot-head"><span class="wed-slot-cat">${cat}</span><span class="wed-slot-status">구독 충족</span></div>
+                            <div class="wed-slot-model">${escapeHtmlStr(cur.model)}</div>
+                            <div class="wed-slot-desc">${escapeHtmlStr(cur.detail || '')}</div>
+                        </div>
+                        <div style="margin-top:10px;text-align:right;"><button type="button" class="hp-convert-chip" style="border-color:#ccc;color:#555;" onclick="wedRemoveSlot('${cat}')">선택 해제</button></div>
+                    </div>`;
+                } else if (cashCandidate) {
+                    return `<div class="wed-slot cash">
+                        <div>
+                            <div class="wed-slot-head"><span class="wed-slot-cat">${cat}</span><span class="wed-slot-status">일시불 보유</span></div>
+                            <div class="wed-slot-model" style="color:#b45309;">${escapeHtmlStr(cashCandidate.model)}</div>
+                            <div class="wed-slot-desc">${escapeHtmlStr(cashCandidate.detail)}<br><b>구독 전환 시 웨딩패키지 반영 가능</b></div>
+                        </div>
+                        <div style="margin-top:10px;"><button type="button" class="hp-convert-chip" onclick="wedConvertCashSlot('${cat}')">🔄 구독 전환 적용해보기</button></div>
+                    </div>`;
+                } else {
+                    return `<div class="wed-slot empty">
+                        <div>
+                            <div class="wed-slot-head"><span class="wed-slot-cat">${cat}</span><span class="wed-slot-status">미선택</span></div>
+                            <div class="wed-slot-desc" style="margin-top:12px;color:#888;">좌측 ${cat} Top 5 인기모델 중 1개 모델을 선택해 주세요.</div>
+                        </div>
+                    </div>`;
+                }
+            }).join('');
+        }
+
+        // 3) 판정 계산
+        const tvArr = wedSimSlots['TV'] ? [wedSimSlots['TV']] : [];
+        const refArr = wedSimSlots['냉장고'] ? [wedSimSlots['냉장고']] : [];
+        const washArr = wedSimSlots['세탁기'] ? [wedSimSlots['세탁기']] : [];
+        const evalRes = evaluateWeddingPlan(tvArr, refArr, washArr);
+
+        // 4) 플랜 카드 목록
+        const plansEl = document.getElementById('wedPlansList');
+        if (plansEl) {
+            const fixedCards = (WEDDING_PACKAGE_CONFIG.fixedPlans || []).map(p => {
+                const isMatched = evalRes.matched && evalRes.plan && evalRes.plan.id === p.id;
+                return `<div class="wed-plan-card ${isMatched ? 'matched' : ''}" onclick="wedApplyFixedPlan('${p.id}')">
+                    <div class="wed-plan-top"><span class="wed-plan-name">✓ ${escapeHtmlStr(p.name)} <span style="font-size:11.5px;font-weight:600;color:#666;">(${escapeHtmlStr(p.subTitle)})</span></span><span class="wed-plan-rate">${(p.rate * 100).toFixed(1)}%</span></div>
+                    <div style="font-size:12px;color:#555;">${escapeHtmlStr(p.desc)}</div>
+                    <div class="wed-plan-combo">${escapeHtmlStr(p.comboText)}</div>
+                    <div style="font-size:11px;color:#777;margin-top:3px;">${escapeHtmlStr(p.monthlyInfo)}</div>
+                </div>`;
+            }).join('');
+
+            const bp = WEDDING_PACKAGE_CONFIG.bestPick;
+            const bpMatched = evalRes.matched && !evalRes.isFixed;
+            const bpCard = `<div class="wed-plan-card ${bpMatched ? 'matched' : ''}" style="cursor:default;">
+                <div class="wed-plan-top"><span class="wed-plan-name">✓ ${escapeHtmlStr(bp.name)} <span style="font-size:11.5px;font-weight:600;color:#666;">(${escapeHtmlStr(bp.subTitle)})</span></span><span class="wed-plan-rate">${(bp.rate * 100).toFixed(1)}%</span></div>
+                <div style="font-size:12px;color:#555;">${escapeHtmlStr(bp.desc)}</div>
+                <div class="wed-plan-combo">좌측 Top 5 모델 자유 조합 시 자동 적용</div>
+                <div style="font-size:11px;color:#777;margin-top:3px;">${escapeHtmlStr(bp.monthlyInfo)}</div>
+            </div>`;
+            plansEl.innerHTML = fixedCards + bpCard;
+        }
+
+        const noticeEl = document.getElementById('wedSalesNotice');
+        if (noticeEl) noticeEl.textContent = WEDDING_PACKAGE_CONFIG.salesPathNotice || '';
+
+        // 5) 우측 결과 요약 및 카트
+        const resEl = document.getElementById('wedRes');
+        if (resEl) {
+            if (evalRes.matched) {
+                resEl.innerHTML = `<div class="pk">${escapeHtmlStr(evalRes.name)}<span>${(evalRes.rate * 100).toFixed(1)}%</span></div>` +
+                    `<div class="rf">${escapeHtmlStr(evalRes.plan.monthlyInfo || '')} (패키지 추가 요금할인 적용)</div>`;
+            } else {
+                const missing = cats.filter(c => !wedSimSlots[c]);
+                resEl.innerHTML = `<div class="none">아직 웨딩 패키지가 성립되지 않았어요.<br>부족 품목: <b>${missing.join(', ')}</b> 추가 시 3.0%~3.7% 할인</div>`;
+            }
+        }
+
+        const wedConv = document.getElementById('wedConvertWrap');
+        if (wedConv && info) {
+            const availCashCats = cats.filter(c => !wedSimSlots[c] && info.cashWedByCat[c] && info.cashWedByCat[c].length > 0);
+            if (availCashCats.length > 0) {
+                wedConv.innerHTML = `<div class="hp-convert-box"><div class="hp-convert-title">🔄 ${hpModalOptIdx + 1}안 내 일시불 웨딩 모델</div>` +
+                    availCashCats.map(c => `<button type="button" class="hp-convert-chip" onclick="wedConvertCashSlot('${c}')">+ ${c} (${escapeHtmlStr(info.cashWedByCat[c][0].model)}) 구독 전환</button>`).join('') +
+                    `</div>`;
+            } else {
+                wedConv.innerHTML = '';
+            }
+        }
+
+        const cartEl = document.getElementById('wedCart');
+        if (cartEl) {
+            const picked = cats.filter(c => wedSimSlots[c]).map(c => wedSimSlots[c]);
+            cartEl.innerHTML = picked.length ? picked.map(it =>
+                `<div class="it"><span class="hp-tag" style="background:${catColors[it.cat]}">${it.cat}</span><div class="nm">${escapeHtmlStr(it.model)}<div class="md">${escapeHtmlStr(it.detail || '')}</div></div><span class="hp-st ${evalRes.matched ? 'ok' : 'no'}">${evalRes.matched ? '적용' : '대기'}</span><button type="button" class="hp-x" onclick="wedRemoveSlot('${it.cat}')">✕</button></div>`
+            ).join('') : '<div style="color:#999;font-size:13px;padding:6px 0;">선택된 웨딩 모델이 없습니다.</div>';
+        }
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const tie = document.getElementById('hpTieModal');
+            const pkg = document.getElementById('pkgModalOverlay');
+            if (tie && tie.classList.contains('show')) {
+                tie.classList.remove('show');
+            } else if (pkg && pkg.style.display === 'flex') {
+                closePackageModal();
+            }
+        }
+    });
+
+    window.addEventListener('DOMContentLoaded', function() {
+        initHomePackageSearch();
         // 기존 초기화
         const firstBtn = document.querySelector('.tab-btn'); changeTab('tvCare', 'TV 케어', firstBtn); initSecurity();
         const idInput = document.getElementById('empIdInput'); const birthInput = document.getElementById('empBirthInput');
         if (idInput) idInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') birthInput.focus(); });
         if (birthInput) birthInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') validateAccess(); });
     });
-
-    // 🎁 라이프스타일 패키지 진단 기능 (클릭 이벤트 적용 오버라이드)
-    function analyzeLifestyleOption(modelText, optionIndex) {
-        try {
-            const clickAttr = `onclick="openLsModal(${optionIndex})" style="cursor:pointer;"`;
-            
-            if (!modelText || modelText === '-') {
-                return { html: '<span style="color:#999; font-size:12px;">선택 가전 없음</span>' };
-            }
-            
-            const rawLines = String(modelText).split('\n').map(m => m.trim()).filter(Boolean);
-            const mergedLines = [];
-            
-            for (const line of rawLines) {
-                if (line.includes('[구독]') && line.replace(/\[구독\]/g, '').trim() === '') {
-                    if (mergedLines.length > 0) mergedLines[mergedLines.length - 1] += ' [구독]';
-                } else {
-                    mergedLines.push(line);
-                }
-            }
-
-            const ownedCategories = new Set();
-            
-            mergedLines.forEach(line => {
-                if (!line.includes('[구독]')) return; 
-                let checkStr = line.toUpperCase().split('.')[0].replace(/\s+/g, '').replace(/\[구독\]/g, '');
-                for (const item of (typeof LIFESTYLE_MODELS !== 'undefined' ? LIFESTYLE_MODELS : [])) {
-                    const masterBaseCode = item.code.toUpperCase().split('.')[0];
-                    let isMatch = false;
-                    if (checkStr.includes(masterBaseCode) || masterBaseCode.includes(checkStr)) {
-                        isMatch = true;
-                    } else if (masterBaseCode.startsWith('SC') && checkStr.startsWith('S')) {
-                        const modMaster = masterBaseCode.replace(/^SC/, 'S');
-                        if (checkStr.includes(modMaster) || modMaster.includes(checkStr)) isMatch = true;
-                    }
-                    if (isMatch) { ownedCategories.add(item.category); break; }
-                }
-            });
-
-            if (ownedCategories.size === 0) {
-                return { html: '<span style="color:#999; font-size:12px;">구독 가전 없음</span>' };
-            }
-
-            let bestMatch = null;
-            let bestMissingCount = 999;
-            const pkgs = (typeof LIFESTYLE_PACKAGES !== 'undefined' ? LIFESTYLE_PACKAGES : []);
-
-            for (const pkg of pkgs) {
-                const missing = pkg.required.filter(cat => !ownedCategories.has(cat));
-                const missingCount = missing.length;
-                if (missingCount < bestMissingCount) {
-                    bestMissingCount = missingCount;
-                    bestMatch = { pkg, missing };
-                } else if (missingCount === bestMissingCount && bestMatch) {
-                    if (pkg.discVal > bestMatch.pkg.discVal) bestMatch = { pkg, missing };
-                }
-            }
-
-            if (!bestMatch) {
-                return { html: '<span style="color:#999; font-size:12px;">해당 패키지 없음</span>' };
-            }
-
-            const { pkg, missing } = bestMatch;
-            const rate = pkg.discVal || 0;
-            const pkgName = pkg.name; 
-            
-            if (missing.length === 0) {
-                return { html: `<div class="lifestyle-badge ok" ${clickAttr}>🎉 [${pkgName}] ${rate}% 할인 달성!</div><div class="lifestyle-tip" ${clickAttr}>🔍 상세 분석 보기</div>` };
-            } else if (missing.length === 1) {
-                return { html: `<div class="lifestyle-badge near" ${clickAttr}>💡 [${pkgName}] ${rate}% 1개 임박!</div><div class="lifestyle-tip" ${clickAttr}>(${missing[0]} 추가 시) 🔍 상세 분석</div>` };
-            } else {
-                const missingText = missing.length > 2 ? `${missing[0]} 외 ${missing.length - 1}개` : missing.join(', ');
-                return { html: `<div class="lifestyle-badge coral" ${clickAttr}>🎁 [${pkgName}] ${rate}% 할인 기회</div><div class="lifestyle-tip" ${clickAttr}>(${missingText} 필요) 🔍 상세 분석</div>` };
-            }
-        } catch(e) {
-            return { html: `<span style="color:red; font-size:12px;">오류: ${e.message}</span>` };
-        }
-    }
 </script>
 </body>
 </html>
