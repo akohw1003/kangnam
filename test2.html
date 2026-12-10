@@ -190,13 +190,31 @@
         }
         #quoteTable td.model-cell .pkg-line-cash:hover { background-color: rgba(217, 119, 6, 0.16) !important; }
 
-        /* 인쇄 모드 진입 시(자동 줌 계산 포함) 패키지 배지 및 음영 완전 숨김 */
-        body.print-estimate .pkg-guide-wrap, body.print-all .pkg-guide-wrap,
-        body.print-estimate .th-pkg-mini, body.print-all .th-pkg-mini { display: none !important; }
+        /* 인쇄 모드 진입 시(applyAutoFitZoom 높이 측정 시점 포함) 패키지 배지·여백·음영 완전 제거 */
+        body.print-estimate .result-toolbar,
+        body.print-all .result-toolbar,
+        body.print-care .result-toolbar,
+        body.print-estimate #quoteTable td.model-cell .pkg-guide-wrap,
+        body.print-all #quoteTable td.model-cell .pkg-guide-wrap,
+        body.print-care #quoteTable td.model-cell .pkg-guide-wrap,
+        body.print-estimate #quoteTable th .th-pkg-mini,
+        body.print-all #quoteTable th .th-pkg-mini,
+        body.print-care #quoteTable th .th-pkg-mini,
+        body.print-estimate #quoteTable.hide-model-row th .th-pkg-mini,
+        body.print-all #quoteTable.hide-model-row th .th-pkg-mini,
+        body.print-care #quoteTable.hide-model-row th .th-pkg-mini {
+            display: none !important;
+        }
+        body.print-estimate #quoteTable td.model-cell .pkg-lines-block,
+        body.print-all #quoteTable td.model-cell .pkg-lines-block,
+        body.print-care #quoteTable td.model-cell .pkg-lines-block,
         body.print-estimate #quoteTable td.model-cell .pkg-line,
-        body.print-all #quoteTable td.model-cell .pkg-line {
+        body.print-all #quoteTable td.model-cell .pkg-line,
+        body.print-care #quoteTable td.model-cell .pkg-line {
+            display: inline !important;
             background: transparent !important; background-color: transparent !important;
-            border: none !important; padding: 0 !important; margin: 0 !important;
+            border: none !important; border-radius: 0 !important;
+            padding: 0 !important; margin: 0 !important;
         }
 
         /* =========================================================
@@ -509,9 +527,18 @@
             /* 인쇄 시 KB카드 보정 등 특정 행 숨김 처리 */
             .print-hide-row { display: none !important; }
             
-            /* 인쇄 시 숨김 처리 (모델 숨기기 버튼 영역 및 패키지 음영/배지/모달) */
-            .result-toolbar, .pkg-guide-wrap, .th-pkg-mini, #pkgModalOverlay, #hpToast { display: none !important; }
-            #quoteTable td.model-cell .pkg-line { background: transparent !important; background-color: transparent !important; border: none !important; padding: 0 !important; margin: 0 !important; }
+            /* 인쇄 시 숨김 처리 (모델 숨기기 버튼 영역 및 패키지 음영/배지/모달 완전 제거) */
+            .result-toolbar, #pkgModalOverlay, #hpToast,
+            #quoteTable td.model-cell .pkg-guide-wrap,
+            #quoteTable th .th-pkg-mini,
+            #quoteTable.hide-model-row th .th-pkg-mini { display: none !important; }
+            #quoteTable td.model-cell .pkg-lines-block,
+            #quoteTable td.model-cell .pkg-line {
+                display: inline !important;
+                background: transparent !important; background-color: transparent !important;
+                border: none !important; border-radius: 0 !important;
+                padding: 0 !important; margin: 0 !important;
+            }
         }
     </style>
 </head>
@@ -1405,7 +1432,7 @@
 
     function clearAllData() {
         document.getElementById('rawPasteArea').value = ''; parsedData = {}; parsedModels = []; optionCount = 0; optionLabels = [];
-        kbCardStates = {}; optionPkgAnalysis = []; // 전체 지우기 실행 시 KB카드 및 패키지 분석 상태 초기화
+        latestResults = []; kbCardStates = {}; optionPkgAnalysis = []; // 전체 지우기 실행 시 산출결과, KB카드 및 패키지 분석 상태 초기화
         document.getElementById('quoteThead').innerHTML = ''; document.getElementById('quoteTbody').innerHTML = '';
     }
 
