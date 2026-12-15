@@ -110,12 +110,20 @@
       border: 1px solid #D5D8DC;
       border-radius: 12px;
       box-shadow: 0 12px 28px rgba(0,0,0,0.14);
-      max-height: 320px;
+      max-height: 360px;
       overflow-y: auto;
       z-index: 150;
       display: none;
     }
     .dropdown.open { display: block; }
+    .drop-notice {
+      background: #FFF8E6;
+      color: #8A5300;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 14px;
+      border-bottom: 1px solid #F3E5C0;
+    }
     .drop-item {
       display: flex;
       align-items: center;
@@ -131,8 +139,8 @@
     .drop-left img { width: 46px; height: 46px; object-fit: contain; flex-shrink: 0; background: #fff; border-radius: 6px; }
     .drop-sku { font-size: 14px; font-weight: 800; color: var(--lg-burgundy); }
     .drop-name { font-size: 13px; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 520px; }
+    .tag-wrap { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
     .tag-dotcom {
-      flex-shrink: 0;
       background: #FFE8E8;
       color: var(--lg-red);
       font-size: 11px;
@@ -140,8 +148,15 @@
       padding: 3px 7px;
       border-radius: 6px;
     }
+    .tag-bundle {
+      background: #EEF2FF;
+      color: #3730A3;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
     .tag-cat {
-      flex-shrink: 0;
       background: #F1F3F5;
       color: #555;
       font-size: 11px;
@@ -295,7 +310,7 @@
       padding: 11px 10px;
       text-align: center;
     }
-    .spec-table thead th:first-child { text-align: left; width: 145px; background: #222; }
+    .spec-table thead th:first-child { text-align: left; width: 155px; background: #222; }
     .spec-table tbody th, .spec-table tbody td {
       padding: 13px 12px;
       border-bottom: 1px solid #F0F0F0;
@@ -304,7 +319,7 @@
       word-break: keep-all;
     }
     .spec-table tbody th {
-      width: 145px;
+      width: 155px;
       background: #FAFAFB;
       text-align: left;
       font-weight: 700;
@@ -325,8 +340,8 @@
 
     @media (max-width: 600px) {
       .product-grid { grid-template-columns: repeat(2, 1fr); }
-      .drop-name { max-width: 190px; }
-      .spec-table thead th:first-child, .spec-table tbody th { width: 100px; font-size: 12px; padding: 10px 8px; }
+      .drop-name { max-width: 180px; }
+      .spec-table thead th:first-child, .spec-table tbody th { width: 105px; font-size: 12px; padding: 10px 8px; }
       .spec-table tbody td { font-size: 12.5px; padding: 10px 8px; }
     }
 
@@ -348,9 +363,9 @@
     <section class="search-card">
       <div class="search-title">
         <span>🔍 LG전자 제품별 스펙 실시간 비교</span>
-        <span id="verBadge" class="ver-badge">v7</span>
+        <span id="verBadge" class="ver-badge">v8</span>
       </div>
-      <p class="search-desc">모델명 앞자리(예: 16Z95U, S834, M874, FH25, FQ18, DUE, OLED) 또는 제품명(그램, 워시콤보, 스탠바이미 등)을 검색해 최대 3개까지 담아보세요.</p>
+      <p class="search-desc">모델명 앞자리(예: 16Z95U, S834, M874, WA2525, FH25, FQ18, DUE, OLED) 또는 제품명(그램, 워시타워, 바스에어, 스탠바이미 등)을 검색해 최대 3개까지 담아보세요.</p>
       <div class="search-input-wrap">
         <input type="text" id="searchInput" class="search-input" placeholder="모델명 또는 제품명 입력 (2글자 이상)..." autocomplete="off">
         <div id="dropdown" class="dropdown"></div>
@@ -382,10 +397,10 @@
       "https://lge-compare-proxy.vercel.app/api/lge"
     ];
 
-    const SPEC_CACHE_VER = "v7";
+    const SPEC_CACHE_VER = "v8";
     let serverSynced = true;
 
-    // 이전 버전(v1~v6) 브라우저 세션 캐시 자동 삭제
+    // 이전 버전(v1~v7) 브라우저 세션 캐시 자동 정리
     (function purgeOldSessionCache() {
       try {
         const keysToRemove = [];
@@ -422,7 +437,6 @@
       }
     })();
 
-    // 사내망 예열 + Vercel 프록시(api/lge.js) 최신 버전 배포 완료 여부 자동 검증
     (async function warmUpAndCheckProxy() {
       const badge = document.getElementById("verBadge");
       try {
@@ -472,6 +486,28 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+    }
+
+    // 연식·카테고리별 띄어쓰기/대소문자/외래어 표기 차이를 동일 스펙 행으로 자동 정렬
+    function canonSpecKey(k) {
+      return String(k || "")
+        .toLowerCase()
+        .replace(/\s+/g, "")
+        .replace(/×/g, "x")
+        .replace(/⁺/g, "+")
+        .replace(/프레쉬/g, "프레시")
+        .replace(/악세서리/g, "액세서리");
+    }
+
+    // 단순 기호 차이(○ vs O, x vs ×)가 허위 차이점으로 잡히지 않도록 비교값 정규화
+    function normSpecValForDiff(v) {
+      return String(v ?? "-")
+        .trim()
+        .replace(/^[○◯](?=\s|\(|$)/, "O")
+        .replace(/^[✕✖×]$/, "X")
+        .replace(/\s*[×xX]\s*(?=\d)/g, "x")
+        .replace(/\s+/g, " ")
+        .toLowerCase();
     }
 
     function renderMarkdownSafe(rawText) {
@@ -538,7 +574,7 @@
       return "네트워크 연결이 일시 지연되었습니다.";
     }
 
-    async function fetchApiJson(queryString, options = {}, maxRetries = 2, timeoutMs = 9500) {
+    async function fetchApiJson(queryString, options = {}, maxRetries = 2, timeoutMs = 10000) {
       let lastErr = null;
       const totalAttempts = Math.max(maxRetries, PROXY_ENDPOINTS.length);
 
@@ -628,6 +664,7 @@
         categoryId: m.categoryId,
         categoryName: m.categoryName,
         isDotcomOnly: m.isDotcomOnly,
+        isBundle: m.isBundle,
         imageUrl: m.imageUrl,
         urlPath: m.urlPath
       }));
@@ -654,7 +691,8 @@
       if (forceRefresh) searchCache.delete(cacheKey);
 
       if (!forceRefresh && searchCache.has(cacheKey)) {
-        renderDropdownItems(searchCache.get(cacheKey));
+        const cached = searchCache.get(cacheKey);
+        renderDropdownItems(cached.items, cached.fallbackUsed, cached.fallbackQuery);
         return;
       }
 
@@ -670,15 +708,18 @@
           `?action=search&v=${SPEC_CACHE_VER}&q=${encodeURIComponent(q)}`,
           { signal: ctrl.signal, forceBust: forceRefresh },
           2,
-          9500
+          10000
         );
         if (ctrl !== activeSearchCtrl) return;
 
         const items = Array.isArray(data.items) ? data.items : [];
-        if (items.length > 0) {
-          searchCache.set(cacheKey, items);
+        const fallbackUsed = Boolean(data.fallbackUsed);
+        const fallbackQuery = data.fallbackQuery || "";
+
+        if (items.length > 0 && serverSynced) {
+          searchCache.set(cacheKey, { items, fallbackUsed, fallbackQuery });
         }
-        renderDropdownItems(items);
+        renderDropdownItems(items, fallbackUsed, fallbackQuery);
       } catch (err) {
         if (err.name === "AbortError") return;
         console.warn("Search error:", err);
@@ -691,7 +732,7 @@
       }
     }
 
-    function renderDropdownItems(items) {
+    function renderDropdownItems(items, fallbackUsed = false, fallbackQuery = "") {
       if (!items.length) {
         dropdown.innerHTML = `
           <div class="drop-item" style="cursor:default;">
@@ -702,8 +743,13 @@
         dropdown.classList.add("open");
         return;
       }
-      const sliced = items.slice(0, 12);
-      dropdown.innerHTML = sliced.map((it, idx) => `
+
+      const noticeHtml = fallbackUsed
+        ? `<div class="drop-notice">💡 오프라인 전용 유통코드여서 동일 시리즈(${escapeHtml(fallbackQuery)}) 닷컴 모델을 표시합니다. OS·색상 등 세부 옵션을 확인 후 선택하세요.</div>`
+        : "";
+
+      const sliced = items.slice(0, 20);
+      dropdown.innerHTML = noticeHtml + sliced.map((it, idx) => `
         <div class="drop-item" data-idx="${idx}">
           <div class="drop-left">
             <img src="${escapeHtml(it.imageUrl || '')}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.style.visibility='hidden'">
@@ -712,7 +758,10 @@
               <div class="drop-name">${escapeHtml(it.name)}</div>
             </div>
           </div>
-          ${it.isDotcomOnly ? '<span class="tag-dotcom">닷컴 ONLY</span>' : `<span class="tag-cat">${escapeHtml(it.categoryName || "가전")}</span>`}
+          <div class="tag-wrap">
+            ${it.isBundle ? '<span class="tag-bundle">결합세트</span>' : ''}
+            ${it.isDotcomOnly ? '<span class="tag-dotcom">닷컴 ONLY</span>' : `<span class="tag-cat">${escapeHtml(it.categoryName || "가전")}</span>`}
+          </div>
         </div>
       `).join("");
       dropdown.classList.add("open");
@@ -740,6 +789,7 @@
       const sessionKey = `spec_${SPEC_CACHE_VER}_${item.sku}`;
       const fbDocId = `${SPEC_CACHE_VER}_${item.sku}`;
       let specs = {};
+      let specGroups = {};
 
       try {
         if (!forceBust && serverSynced) {
@@ -747,7 +797,10 @@
           if (localCached) {
             try {
               const parsed = JSON.parse(localCached);
-              if (parsed && Object.keys(parsed).length > 0) specs = parsed;
+              if (parsed && parsed.specs && Object.keys(parsed.specs).length > 0) {
+                specs = parsed.specs;
+                specGroups = parsed.specGroups || {};
+              }
             } catch {}
           }
         }
@@ -755,7 +808,10 @@
         if (Object.keys(specs).length === 0 && db && fbOps && !forceBust && serverSynced) {
           try {
             const snap = await fbOps.getDoc(fbOps.doc(db, "lge_specs_cache", fbDocId));
-            if (snap.exists()) specs = snap.data().specs || {};
+            if (snap.exists()) {
+              specs = snap.data().specs || {};
+              specGroups = snap.data().specGroups || {};
+            }
           } catch {}
         }
 
@@ -763,30 +819,32 @@
           const query = `?action=spec&v=${SPEC_CACHE_VER}&path=${encodeURIComponent(item.urlPath || "")}&modelId=${encodeURIComponent(item.modelId || "")}&categoryId=${encodeURIComponent(item.categoryId || "")}`;
           let data = await fetchApiJson(query, { forceBust }, 2, 14000);
           specs = data.specs || {};
+          specGroups = data.specGroups || {};
 
           if (Object.keys(specs).length === 0) {
             data = await fetchApiJson(query, { forceBust: true }, 1, 14000);
             specs = data.specs || {};
+            specGroups = data.specGroups || {};
           }
 
           if (Object.keys(specs).length === 0) {
             throw new Error("EMPTY_SPECS");
           }
 
-          // 서버가 최신(v7)일 때만 캐시 저장 (배포 중 구버전 응답 오캐싱 차단)
           if (data.ver === SPEC_CACHE_VER) {
-            safeSetSession(sessionKey, JSON.stringify(specs));
+            safeSetSession(sessionKey, JSON.stringify({ specs, specGroups }));
             if (db && fbOps) {
               fbOps.setDoc(fbOps.doc(db, "lge_specs_cache", fbDocId), {
                 ...item,
                 specs,
+                specGroups,
                 updatedAt: fbOps.serverTimestamp()
               }).catch(() => {});
             }
           }
         }
 
-        selected.push({ ...item, specs });
+        selected.push({ ...item, specs, specGroups });
         updateUrlQuery();
         renderAll();
 
@@ -902,6 +960,66 @@
       alert("현재 비교 결과 링크가 복사되었습니다! 카카오톡이나 문자에 바로 붙여넣어 공유하세요.");
     });
 
+    // 연식별 표기 차이 및 그룹 접두어 유무(예: 4도어 냉장고 '냉장실 사양 · 선반' vs 1도어 '선반')까지 정밀 매칭
+    function buildAlignedSpecRows(models) {
+      const modelMaps = models.map(m => {
+        const byCanon = new Map();
+        const byGroupAndBase = new Map();
+        for (const [rawK, val] of Object.entries(m.specs || {})) {
+          const ck = canonSpecKey(rawK);
+          if (!byCanon.has(ck)) byCanon.set(ck, { rawK, val });
+
+          const grp = (m.specGroups && m.specGroups[rawK]) || "";
+          if (grp && !rawK.includes(" · ")) {
+            const gbKey = `${canonSpecKey(grp)}::${ck}`;
+            if (!byGroupAndBase.has(gbKey)) byGroupAndBase.set(gbKey, { rawK, val, ck });
+          }
+        }
+        return { byCanon, byGroupAndBase, consumedCanons: new Set() };
+      });
+
+      const orderedRows = [];
+      const seenRowCanons = new Set();
+
+      // 1차: 그룹 접두어가 붙은 키('냉장실 사양 · 강화유리 선반' 등)와 일반 키를 순서대로 정렬 매칭
+      for (let mIdx = 0; mIdx < models.length; mIdx++) {
+        for (const rawK of Object.keys(models[mIdx].specs || {})) {
+          const ck = canonSpecKey(rawK);
+          if (seenRowCanons.has(ck) || modelMaps[mIdx].consumedCanons.has(ck)) continue;
+
+          let splitGrp = "";
+          let splitBase = "";
+          if (rawK.includes(" · ")) {
+            const parts = rawK.split(" · ");
+            splitGrp = canonSpecKey(parts[0]);
+            splitBase = canonSpecKey(parts.slice(1).join(" · "));
+          }
+
+          const vals = models.map((_, idx) => {
+            const mmap = modelMaps[idx];
+            if (mmap.byCanon.has(ck)) {
+              mmap.consumedCanons.add(ck);
+              return mmap.byCanon.get(ck).val;
+            }
+            if (splitGrp && splitBase) {
+              const gbKey = `${splitGrp}::${splitBase}`;
+              if (mmap.byGroupAndBase.has(gbKey)) {
+                const hit = mmap.byGroupAndBase.get(gbKey);
+                mmap.consumedCanons.add(hit.ck);
+                return hit.val;
+              }
+            }
+            return "-";
+          });
+
+          seenRowCanons.add(ck);
+          orderedRows.push({ label: rawK, vals });
+        }
+      }
+
+      return orderedRows;
+    }
+
     function renderAll() {
       refreshSpecsBtn.style.display = selected.length > 0 ? "inline-block" : "none";
 
@@ -933,21 +1051,20 @@
         return;
       }
 
-      const allKeys = [...new Set(selected.flatMap(m => Object.keys(m.specs)))];
+      const alignedRows = buildAlignedSpecRows(selected);
       const onlyDiff = diffToggle.checked;
       const filterWord = specKeyword.value.trim().toLowerCase();
       let diffCount = 0;
 
-      const rows = allKeys.map(k => {
-        const vals = selected.map(m => m.specs[k] || "-");
-        const isDiff = new Set(vals).size > 1;
+      const rowsHtml = alignedRows.map(({ label, vals }) => {
+        const isDiff = new Set(vals.map(normSpecValForDiff)).size > 1;
         if (isDiff) diffCount++;
         if (onlyDiff && !isDiff) return "";
-        if (filterWord && !k.toLowerCase().includes(filterWord) && !vals.some(v => String(v).toLowerCase().includes(filterWord))) return "";
-        return `<tr class="${isDiff ? "diff" : ""}"><th>${escapeHtml(k)}</th>${vals.map(v => `<td>${escapeHtml(v)}</td>`).join("")}</tr>`;
+        if (filterWord && !label.toLowerCase().includes(filterWord) && !vals.some(v => String(v).toLowerCase().includes(filterWord))) return "";
+        return `<tr class="${isDiff ? "diff" : ""}"><th>${escapeHtml(label)}</th>${vals.map(v => `<td>${escapeHtml(v)}</td>`).join("")}</tr>`;
       }).join("");
 
-      statusInfo.textContent = `총 ${allKeys.length}개 스펙 중 차이점 ${diffCount}개`;
+      statusInfo.textContent = `총 ${alignedRows.length}개 스펙 중 차이점 ${diffCount}개`;
       resultArea.innerHTML = `
         <div class="table-wrap">
           <table class="spec-table">
@@ -957,7 +1074,7 @@
                 ${selected.map(m => `<th>${escapeHtml(m.sku)}</th>`).join("")}
               </tr>
             </thead>
-            <tbody>${rows || '<tr><td colspan="' + (selected.length + 1) + '" style="padding:30px; color:#888;">조건에 맞는 스펙 항목이 없습니다.</td></tr>'}</tbody>
+            <tbody>${rowsHtml || '<tr><td colspan="' + (selected.length + 1) + '" style="padding:30px; color:#888;">조건에 맞는 스펙 항목이 없습니다.</td></tr>'}</tbody>
           </table>
         </div>
       `;
@@ -972,7 +1089,7 @@
       statusInfo.textContent = "공유된 비교 모델 불러오는 중...";
       for (const sku of skus) {
         try {
-          const data = await fetchApiJson(`?action=search&v=${SPEC_CACHE_VER}&q=${encodeURIComponent(sku)}`, {}, 2, 9500);
+          const data = await fetchApiJson(`?action=search&v=${SPEC_CACHE_VER}&q=${encodeURIComponent(sku)}`, {}, 2, 10000);
           const items = Array.isArray(data.items) ? data.items : [];
           const target = items.find(i => i.sku.toUpperCase() === sku.toUpperCase()) || items[0];
           if (target) await addModel(target, { skipSummary: true });
