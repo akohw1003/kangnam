@@ -8,11 +8,6 @@
   <meta http-equiv="Expires" content="0">
   <title>제품별 스펙 비교하기 | 강남혜택제안서</title>
 
-  <!-- 외부 CDN 지연 시에도 화면이 멈추지 않도록 비동기 로드 -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css"></noscript>
-  <script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-
   <style>
     :root {
       --lg-red: #EA1917;
@@ -24,7 +19,8 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', -apple-system, BlinkMacSystemFont, sans-serif;
+      /* 외부 CDN 호출 없이 PC/모바일 로컬 폰트로 즉시 렌더링 (사내망 방화벽 지연 원천 차단) */
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', '맑은 고딕', 'Noto Sans KR', sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.45;
@@ -213,6 +209,8 @@
     }
     .ai-summary h3, .ai-summary h4 { font-size: 15px; margin: 10px 0 4px; color: var(--lg-burgundy); }
     .ai-summary p { margin-bottom: 6px; }
+    .ai-summary ul, .ai-summary ol { padding-left: 20px; margin-bottom: 6px; }
+    .ai-summary li { margin-bottom: 3px; }
 
     .control-bar {
       position: sticky;
@@ -246,7 +244,7 @@
       border: 1px solid #CCC;
       border-radius: 8px;
       font-size: 13px;
-      width: 170px;
+      width: 175px;
       outline: none;
     }
     .spec-filter-input:focus { border-color: #111; }
@@ -268,7 +266,7 @@
       padding: 11px 10px;
       text-align: center;
     }
-    .spec-table thead th:first-child { text-align: left; width: 135px; background: #222; }
+    .spec-table thead th:first-child { text-align: left; width: 145px; background: #222; }
     .spec-table tbody th, .spec-table tbody td {
       padding: 13px 12px;
       border-bottom: 1px solid #F0F0F0;
@@ -277,7 +275,7 @@
       word-break: keep-all;
     }
     .spec-table tbody th {
-      width: 135px;
+      width: 145px;
       background: #FAFAFB;
       text-align: left;
       font-weight: 700;
@@ -299,7 +297,7 @@
     @media (max-width: 600px) {
       .product-grid { grid-template-columns: repeat(2, 1fr); }
       .drop-name { max-width: 190px; }
-      .spec-table thead th:first-child, .spec-table tbody th { width: 95px; font-size: 12px; padding: 10px 8px; }
+      .spec-table thead th:first-child, .spec-table tbody th { width: 100px; font-size: 12px; padding: 10px 8px; }
       .spec-table tbody td { font-size: 12.5px; padding: 10px 8px; }
     }
 
@@ -320,7 +318,7 @@
   <main class="container">
     <section class="search-card">
       <div class="search-title">🔍 LG전자 제품별 스펙 실시간 비교</div>
-      <p class="search-desc">모델명 앞자리(예: S834, M874, DUE, FX25, OLED) 또는 제품명(워시콤보, 식기세척기, 청소로봇 등)을 검색해 최대 3개까지 담아보세요.</p>
+      <p class="search-desc">모델명 앞자리(예: S834, M874, FH25, FQ18, DUE, OLED, 16Z95U) 또는 제품명(워시콤보, 스탠바이미, 식기세척기 등)을 검색해 최대 3개까지 담아보세요.</p>
       <div class="search-input-wrap">
         <input type="text" id="searchInput" class="search-input" placeholder="모델명 또는 제품명 입력 (2글자 이상)..." autocomplete="off">
         <div id="dropdown" class="dropdown"></div>
@@ -333,7 +331,7 @@
     <div class="control-bar">
       <div class="control-left">
         <label class="diff-label"><input type="checkbox" id="diffToggle"> 차이점만 보기</label>
-        <input type="text" id="specKeyword" class="spec-filter-input" placeholder="스펙 항목 검색 (예: 용량, 등급)">
+        <input type="text" id="specKeyword" class="spec-filter-input" placeholder="스펙 항목 검색 (예: 용량, 등급, CPU)">
       </div>
       <div class="status-wrap">
         <span id="statusInfo">모델 선택 대기 중</span>
@@ -347,10 +345,13 @@
   </main>
 
   <script>
-    // 메인 프록시 및 백업 프록시(추후 Cloudflare Workers 등 추가 시 배열에 URL만 추가하면 자동 이중화 작동)
+    // 메인 프록시 및 백업 프록시(추가 시 자동 이중화 전환)
     const PROXY_ENDPOINTS = [
       "https://lge-compare-proxy.vercel.app/api/lge"
     ];
+
+    // 스펙 캐시 버전 (v4 적용으로 기존 오염 캐시 즉시 초기화)
+    const SPEC_CACHE_VER = "v4";
 
     const firebaseConfig = {
       apiKey: "YOUR_API_KEY",
@@ -358,7 +359,6 @@
       projectId: "YOUR_PROJECT_ID"
     };
 
-    // Firebase는 실제 키가 입력된 경우에만 백그라운드 동적 로드 (사내망 gstatic 차단 시에도 본 기능 영향 없음)
     let db = null;
     let fbOps = null;
     (async function initFirebaseOptional() {
@@ -374,6 +374,13 @@
       } catch (e) {
         console.warn("Firebase optional load skipped:", e);
       }
+    })();
+
+    // 사내망 진입 즉시 프록시 서버 TLS 핸드셰이크 및 콜드스타트 백그라운드 예열
+    (function warmUpProxy() {
+      try {
+        fetch(`${PROXY_ENDPOINTS[0]}?action=ping`, { method: "GET", mode: "cors" }).catch(() => {});
+      } catch {}
     })();
 
     const selected = [];
@@ -394,6 +401,67 @@
     const retrySpecBtn = document.getElementById("retrySpecBtn");
     const resultArea = document.getElementById("resultArea");
 
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // 외부 marked.js CDN 없이 동작하는 내장 안전 마크다운 렌더러
+    function renderMarkdownSafe(rawText) {
+      const lines = String(rawText ?? "").replace(/\r\n/g, "\n").split("\n");
+      const htmlParts = [];
+      let inUl = false;
+      let inOl = false;
+
+      const closeLists = () => {
+        if (inUl) { htmlParts.push("</ul>"); inUl = false; }
+        if (inOl) { htmlParts.push("</ol>"); inOl = false; }
+      };
+
+      const inlineFmt = (s) => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) {
+          closeLists();
+          continue;
+        }
+
+        const headingMatch = line.match(/^#{1,4}\s+(.+)$/);
+        if (headingMatch) {
+          closeLists();
+          htmlParts.push(`<h4>${inlineFmt(headingMatch[1])}</h4>`);
+          continue;
+        }
+
+        const ulMatch = line.match(/^[-*•]\s+(.+)$/);
+        if (ulMatch) {
+          if (inOl) { htmlParts.push("</ol>"); inOl = false; }
+          if (!inUl) { htmlParts.push("<ul>"); inUl = true; }
+          htmlParts.push(`<li>${inlineFmt(ulMatch[1])}</li>`);
+          continue;
+        }
+
+        const olMatch = line.match(/^\d+\.\s+(.+)$/);
+        if (olMatch) {
+          if (inUl) { htmlParts.push("</ul>"); inUl = false; }
+          if (!inOl) { htmlParts.push("<ol>"); inOl = true; }
+          htmlParts.push(`<li>${inlineFmt(olMatch[1])}</li>`);
+          continue;
+        }
+
+        closeLists();
+        htmlParts.push(`<p>${inlineFmt(line)}</p>`);
+      }
+
+      closeLists();
+      return htmlParts.join("");
+    }
+
     function safeGetSession(key) {
       try { return sessionStorage.getItem(key); } catch { return null; }
     }
@@ -403,21 +471,22 @@
 
     function getErrorLabel(err) {
       if (!err) return "통신이 일시 지연되었습니다.";
-      if (err.message === "TIMEOUT") return "서버 응답 시간이 초과되었습니다.";
+      if (err.message === "TIMEOUT") return "사내망 응답 시간이 초과되었습니다.";
       if (err.message && err.message.startsWith("HTTP_")) return `비교 서버 응답 지연 (${err.message.replace("HTTP_", "")})`;
       return "네트워크 연결이 일시 지연되었습니다.";
     }
 
-    // 기능별 타임아웃 + 프록시 캐시 우회 + 다중 엔드포인트 자동 재시도
-    async function fetchApiJson(queryString, options = {}, maxRetries = 2, timeoutMs = 8500) {
+    // 일반 호출은 Vercel Edge(서울 icn1) 캐시 즉시 활용 + 재시도 시에만 캐시 강제 우회
+    async function fetchApiJson(queryString, options = {}, maxRetries = 2, timeoutMs = 9500) {
       let lastErr = null;
       const totalAttempts = Math.max(maxRetries, PROXY_ENDPOINTS.length);
 
       for (let attempt = 0; attempt < totalAttempts; attempt++) {
         if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
 
+        const shouldBust = attempt > 0 || Boolean(options.forceBust);
         const baseUrl = PROXY_ENDPOINTS[attempt % PROXY_ENDPOINTS.length];
-        const bustParam = attempt > 0 || options.forceBust ? `&_rt=${Date.now()}` : "";
+        const bustParam = shouldBust ? `&_rt=${Date.now()}` : "";
         const fullUrl = `${baseUrl}${queryString}${bustParam}`;
 
         const timeoutCtrl = new AbortController();
@@ -430,7 +499,11 @@
         }, timeoutMs);
 
         try {
-          const fetchOpts = { ...options, cache: "no-store", signal: timeoutCtrl.signal };
+          const fetchOpts = {
+            ...options,
+            cache: shouldBust ? "no-store" : "default",
+            signal: timeoutCtrl.signal
+          };
           delete fetchOpts.forceBust;
 
           const res = await fetch(fullUrl, fetchOpts);
@@ -463,7 +536,7 @@
         dropdown.classList.remove("open");
         return;
       }
-      timer = setTimeout(() => searchLge(q), 400);
+      timer = setTimeout(() => searchLge(q), 380);
     });
 
     searchInput.addEventListener("focus", () => {
@@ -508,15 +581,14 @@
 
       try {
         const data = await fetchApiJson(
-          `?action=search&q=${encodeURIComponent(q)}`,
+          `?action=search&v=${SPEC_CACHE_VER}&q=${encodeURIComponent(q)}`,
           { signal: ctrl.signal, forceBust: forceRefresh },
           2,
-          8500
+          9500
         );
         if (ctrl !== activeSearchCtrl) return;
 
         const items = Array.isArray(data.items) ? data.items : [];
-        // 정상 결과가 1건 이상일 때만 캐시에 저장 (일시적 빈 배열 오캐싱 방지)
         if (items.length > 0) {
           searchCache.set(cacheKey, items);
         }
@@ -526,7 +598,7 @@
         console.warn("Search error:", err);
         dropdown.innerHTML = `
           <div class="drop-item" style="cursor:default;">
-            <span style="font-size:13px; color:#EA1917;">${getErrorLabel(err)}</span>
+            <span style="font-size:13px; color:#EA1917;">${escapeHtml(getErrorLabel(err))}</span>
             <button type="button" class="retry-btn" onclick="retryCurrentSearch()">다시 시도</button>
           </div>
         `;
@@ -544,22 +616,23 @@
         dropdown.classList.add("open");
         return;
       }
-      dropdown.innerHTML = items.slice(0, 10).map((it, idx) => `
+      const sliced = items.slice(0, 12);
+      dropdown.innerHTML = sliced.map((it, idx) => `
         <div class="drop-item" data-idx="${idx}">
           <div class="drop-left">
-            <img src="${it.imageUrl || ''}" alt="" onerror="this.style.visibility='hidden'">
+            <img src="${escapeHtml(it.imageUrl || '')}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.style.visibility='hidden'">
             <div style="min-width:0;">
-              <div class="drop-sku">${it.sku}</div>
-              <div class="drop-name">${it.name}</div>
+              <div class="drop-sku">${escapeHtml(it.sku)}</div>
+              <div class="drop-name">${escapeHtml(it.name)}</div>
             </div>
           </div>
-          ${it.isDotcomOnly ? '<span class="tag-dotcom">닷컴 ONLY</span>' : `<span class="tag-cat">${it.categoryName || "가전"}</span>`}
+          ${it.isDotcomOnly ? '<span class="tag-dotcom">닷컴 ONLY</span>' : `<span class="tag-cat">${escapeHtml(it.categoryName || "가전")}</span>`}
         </div>
       `).join("");
       dropdown.classList.add("open");
 
       dropdown.querySelectorAll(".drop-item[data-idx]").forEach(el => {
-        el.onclick = () => addModel(items[Number(el.dataset.idx)]);
+        el.onclick = () => addModel(sliced[Number(el.dataset.idx)]);
       });
     }
 
@@ -578,34 +651,38 @@
       retrySpecBtn.style.display = "none";
       statusInfo.textContent = `${item.sku} 상세 스펙 불러오는 중...`;
 
+      const sessionKey = `spec_${SPEC_CACHE_VER}_${item.sku}`;
+      const fbDocId = `${SPEC_CACHE_VER}_${item.sku}`;
       let specs = {};
 
       try {
         // 1) 세션 스토리지 캐시 확인
         if (!forceBust) {
-          const localCached = safeGetSession(`spec_${item.sku}`);
+          const localCached = safeGetSession(sessionKey);
           if (localCached) {
-            const parsed = JSON.parse(localCached);
-            if (parsed && Object.keys(parsed).length > 0) specs = parsed;
+            try {
+              const parsed = JSON.parse(localCached);
+              if (parsed && Object.keys(parsed).length > 0) specs = parsed;
+            } catch {}
           }
         }
 
         // 2) Firebase 캐시 확인 (설정된 경우만)
         if (Object.keys(specs).length === 0 && db && fbOps && !forceBust) {
           try {
-            const snap = await fbOps.getDoc(fbOps.doc(db, "lge_specs_cache", item.sku));
+            const snap = await fbOps.getDoc(fbOps.doc(db, "lge_specs_cache", fbDocId));
             if (snap.exists()) specs = snap.data().specs || {};
           } catch {}
         }
 
-        // 3) 프록시 서버 실시간 조회 (12초 타임아웃 + 빈 스펙 반환 시 캐시 우회 재조회)
+        // 3) 프록시 서버 실시간 조회
         if (Object.keys(specs).length === 0) {
-          const query = `?action=spec&path=${encodeURIComponent(item.urlPath || "")}&modelId=${encodeURIComponent(item.modelId || "")}`;
-          let data = await fetchApiJson(query, { forceBust }, 2, 12000);
+          const query = `?action=spec&v=${SPEC_CACHE_VER}&path=${encodeURIComponent(item.urlPath || "")}&modelId=${encodeURIComponent(item.modelId || "")}&categoryId=${encodeURIComponent(item.categoryId || "")}`;
+          let data = await fetchApiJson(query, { forceBust }, 2, 14000);
           specs = data.specs || {};
 
           if (Object.keys(specs).length === 0) {
-            data = await fetchApiJson(query, { forceBust: true }, 1, 12000);
+            data = await fetchApiJson(query, { forceBust: true }, 1, 14000);
             specs = data.specs || {};
           }
 
@@ -613,9 +690,9 @@
             throw new Error("EMPTY_SPECS");
           }
 
-          safeSetSession(`spec_${item.sku}`, JSON.stringify(specs));
+          safeSetSession(sessionKey, JSON.stringify(specs));
           if (db && fbOps) {
-            fbOps.setDoc(fbOps.doc(db, "lge_specs_cache", item.sku), {
+            fbOps.setDoc(fbOps.doc(db, "lge_specs_cache", fbDocId), {
               ...item,
               specs,
               updatedAt: fbOps.serverTimestamp()
@@ -650,19 +727,7 @@
       }).catch(() => {});
     }
 
-    function formatMarkdownFallback(text) {
-      if (window.marked && typeof window.marked.parse === "function") {
-        return window.marked.parse(text);
-      }
-      return text
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-        .replace(/^###?\s+(.+)$/gm, "<h4>$1</h4>")
-        .replace(/\n/g, "<br>");
-    }
-
+    // text/plain Simple Request 전송으로 사내망 CORS OPTIONS 사전 왕복 제거
     async function fetchAiSummary() {
       if (activeAiCtrl) activeAiCtrl.abort();
 
@@ -683,20 +748,21 @@
           "?action=ai",
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "text/plain;charset=UTF-8" },
             body: JSON.stringify({
               modelIds,
-              category: selected[0].categoryName || "냉장고"
+              category: selected[0].categoryName || "가전"
             }),
+            forceBust: true,
             signal: ctrl.signal
           },
           2,
-          15000
+          18000
         );
         if (ctrl !== activeAiCtrl) return;
 
         if (data.summary && data.summary.trim()) {
-          const parsedHtml = formatMarkdownFallback(data.summary);
+          const parsedHtml = renderMarkdownSafe(data.summary);
           aiSummaryBox.innerHTML = `<strong>✨ 선택제품 비교결과 요약</strong><div style="margin-top:8px;">${parsedHtml}</div>`;
         } else {
           aiSummaryBox.style.display = "none";
@@ -752,18 +818,23 @@
     });
 
     function renderAll() {
-      productGrid.innerHTML = selected.map(m => `
-        <div class="prod-card">
-          ${m.isDotcomOnly ? '<span class="badge-only">닷컴 ONLY</span>' : ''}
-          <button type="button" class="remove-btn" data-remove-sku="${m.sku}">✕</button>
-          <div>
-            <img src="${m.imageUrl || ''}" alt="${m.name}" onerror="this.style.visibility='hidden'">
-            <div class="prod-sku">${m.sku}</div>
-            <div class="prod-name">${m.name}</div>
+      productGrid.innerHTML = selected.map(m => {
+        const pdpHref = m.urlPath
+          ? `https://www.lge.co.kr${escapeHtml(m.urlPath)}`
+          : `https://www.lge.co.kr/search/result?search=${encodeURIComponent(m.sku)}`;
+        return `
+          <div class="prod-card">
+            ${m.isDotcomOnly ? '<span class="badge-only">닷컴 ONLY</span>' : ''}
+            <button type="button" class="remove-btn" data-remove-sku="${escapeHtml(m.sku)}">✕</button>
+            <div>
+              <img src="${escapeHtml(m.imageUrl || '')}" alt="${escapeHtml(m.name)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.style.visibility='hidden'">
+              <div class="prod-sku">${escapeHtml(m.sku)}</div>
+              <div class="prod-name">${escapeHtml(m.name)}</div>
+            </div>
+            <a class="pdp-link" href="${pdpHref}" target="_blank" rel="noopener">상세정보 보기 &gt;</a>
           </div>
-          <a class="pdp-link" href="https://www.lge.co.kr${m.urlPath}" target="_blank" rel="noopener">상세정보 보기 &gt;</a>
-        </div>
-      `).join("");
+        `;
+      }).join("");
 
       productGrid.querySelectorAll("[data-remove-sku]").forEach(btn => {
         btn.onclick = () => window.removeModel(btn.dataset.removeSku);
@@ -786,7 +857,7 @@
         if (isDiff) diffCount++;
         if (onlyDiff && !isDiff) return "";
         if (filterWord && !k.toLowerCase().includes(filterWord) && !vals.some(v => String(v).toLowerCase().includes(filterWord))) return "";
-        return `<tr class="${isDiff ? "diff" : ""}"><th>${k}</th>${vals.map(v => `<td>${v}</td>`).join("")}</tr>`;
+        return `<tr class="${isDiff ? "diff" : ""}"><th>${escapeHtml(k)}</th>${vals.map(v => `<td>${escapeHtml(v)}</td>`).join("")}</tr>`;
       }).join("");
 
       statusInfo.textContent = `총 ${allKeys.length}개 스펙 중 차이점 ${diffCount}개`;
@@ -796,7 +867,7 @@
             <thead>
               <tr>
                 <th>비교 항목</th>
-                ${selected.map(m => `<th>${m.sku}</th>`).join("")}
+                ${selected.map(m => `<th>${escapeHtml(m.sku)}</th>`).join("")}
               </tr>
             </thead>
             <tbody>${rows || '<tr><td colspan="' + (selected.length + 1) + '" style="padding:30px; color:#888;">조건에 맞는 스펙 항목이 없습니다.</td></tr>'}</tbody>
@@ -810,13 +881,18 @@
       const q = new URLSearchParams(window.location.search).get("q");
       if (!q) return;
       const skus = q.split(",").map(s => s.trim()).filter(Boolean).slice(0, 3);
+      if (!skus.length) return;
+
+      statusInfo.textContent = "공유된 비교 모델 불러오는 중...";
       for (const sku of skus) {
         try {
-          const data = await fetchApiJson(`?action=search&q=${encodeURIComponent(sku)}`, {}, 2, 8500);
+          const data = await fetchApiJson(`?action=search&v=${SPEC_CACHE_VER}&q=${encodeURIComponent(sku)}`, {}, 2, 9500);
           const items = Array.isArray(data.items) ? data.items : [];
           const target = items.find(i => i.sku.toUpperCase() === sku.toUpperCase()) || items[0];
           if (target) await addModel(target, { skipSummary: true });
-        } catch {}
+        } catch (e) {
+          console.warn("Shared SKU load failed:", sku, e);
+        }
       }
       if (selected.length >= 2) {
         fetchAiSummary();
