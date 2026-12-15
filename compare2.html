@@ -19,7 +19,6 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      /* 외부 CDN 호출 없이 PC/모바일 로컬 폰트로 즉시 렌더링 (사내망 방화벽 지연 원천 차단) */
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', '맑은 고딕', 'Noto Sans KR', sans-serif;
       background: var(--bg);
       color: var(--text);
@@ -70,7 +69,22 @@
       margin-bottom: 16px;
       position: relative;
     }
-    .search-title { font-size: 19px; font-weight: 800; margin-bottom: 6px; }
+    .search-title {
+      font-size: 19px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ver-badge {
+      font-size: 11px;
+      font-weight: 700;
+      background: #F1F3F5;
+      color: #666;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
     .search-desc { font-size: 13px; color: var(--sub); margin-bottom: 14px; }
     .search-input-wrap { position: relative; }
     .search-input {
@@ -144,6 +158,18 @@
       flex-shrink: 0;
     }
     .retry-btn:hover { background: var(--lg-burgundy); }
+    .refresh-btn {
+      background: #F4F5F7;
+      color: #333;
+      border: 1px solid #D5D8DC;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .refresh-btn:hover { background: #E9ECEF; }
 
     .product-grid {
       display: grid;
@@ -228,7 +254,7 @@
       align-items: center;
       box-shadow: 0 4px 10px rgba(0,0,0,0.04);
     }
-    .control-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .control-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .diff-label {
       display: inline-flex;
       align-items: center;
@@ -244,7 +270,7 @@
       border: 1px solid #CCC;
       border-radius: 8px;
       font-size: 13px;
-      width: 175px;
+      width: 195px;
       outline: none;
     }
     .spec-filter-input:focus { border-color: #111; }
@@ -302,7 +328,7 @@
     }
 
     @media print {
-      .top-bar, .search-card, .remove-btn { display: none !important; }
+      .top-bar, .search-card, .remove-btn, .refresh-btn { display: none !important; }
       body { background: #fff; padding-bottom: 0; }
       .control-bar { position: static; box-shadow: none; }
     }
@@ -317,8 +343,11 @@
 
   <main class="container">
     <section class="search-card">
-      <div class="search-title">🔍 LG전자 제품별 스펙 실시간 비교</div>
-      <p class="search-desc">모델명 앞자리(예: S834, M874, FH25, FQ18, DUE, OLED, 16Z95U) 또는 제품명(워시콤보, 스탠바이미, 식기세척기 등)을 검색해 최대 3개까지 담아보세요.</p>
+      <div class="search-title">
+        <span>🔍 LG전자 제품별 스펙 실시간 비교</span>
+        <span class="ver-badge">v6</span>
+      </div>
+      <p class="search-desc">모델명 앞자리(예: 16Z95U, S834, M874, FH25, FQ18, DUE, OLED) 또는 제품명(그램, 워시콤보, 스탠바이미 등)을 검색해 최대 3개까지 담아보세요.</p>
       <div class="search-input-wrap">
         <input type="text" id="searchInput" class="search-input" placeholder="모델명 또는 제품명 입력 (2글자 이상)..." autocomplete="off">
         <div id="dropdown" class="dropdown"></div>
@@ -331,10 +360,11 @@
     <div class="control-bar">
       <div class="control-left">
         <label class="diff-label"><input type="checkbox" id="diffToggle"> 차이점만 보기</label>
-        <input type="text" id="specKeyword" class="spec-filter-input" placeholder="스펙 항목 검색 (예: 용량, 등급, CPU)">
+        <input type="text" id="specKeyword" class="spec-filter-input" placeholder="스펙 항목 검색 (예: CPU, 용량, 등급)">
       </div>
       <div class="status-wrap">
         <span id="statusInfo">모델 선택 대기 중</span>
+        <button type="button" id="refreshSpecsBtn" class="refresh-btn" style="display:none;">🔄 스펙 새로고침</button>
         <button type="button" id="retrySpecBtn" class="retry-btn" style="display:none;">다시 불러오기</button>
       </div>
     </div>
@@ -345,13 +375,25 @@
   </main>
 
   <script>
-    // 메인 프록시 및 백업 프록시(추가 시 자동 이중화 전환)
     const PROXY_ENDPOINTS = [
       "https://lge-compare-proxy.vercel.app/api/lge"
     ];
 
-    // 스펙 캐시 버전 (v4 적용으로 기존 오염 캐시 즉시 초기화)
-    const SPEC_CACHE_VER = "v4";
+    const SPEC_CACHE_VER = "v6";
+
+    // 이전 버전(v1~v5) 브라우저 세션 캐시 자동 삭제
+    (function purgeOldSessionCache() {
+      try {
+        const keysToRemove = [];
+        for (let i = 0; i < sessionStorage.length; i++) {
+          const k = sessionStorage.key(i);
+          if (k && k.startsWith("spec_") && !k.startsWith(`spec_${SPEC_CACHE_VER}_`)) {
+            keysToRemove.push(k);
+          }
+        }
+        keysToRemove.forEach(k => sessionStorage.removeItem(k));
+      } catch {}
+    })();
 
     const firebaseConfig = {
       apiKey: "YOUR_API_KEY",
@@ -376,7 +418,6 @@
       }
     })();
 
-    // 사내망 진입 즉시 프록시 서버 TLS 핸드셰이크 및 콜드스타트 백그라운드 예열
     (function warmUpProxy() {
       try {
         fetch(`${PROXY_ENDPOINTS[0]}?action=ping`, { method: "GET", mode: "cors" }).catch(() => {});
@@ -398,6 +439,7 @@
     const diffToggle = document.getElementById("diffToggle");
     const specKeyword = document.getElementById("specKeyword");
     const statusInfo = document.getElementById("statusInfo");
+    const refreshSpecsBtn = document.getElementById("refreshSpecsBtn");
     const retrySpecBtn = document.getElementById("retrySpecBtn");
     const resultArea = document.getElementById("resultArea");
 
@@ -410,7 +452,6 @@
         .replace(/'/g, "&#39;");
     }
 
-    // 외부 marked.js CDN 없이 동작하는 내장 안전 마크다운 렌더러
     function renderMarkdownSafe(rawText) {
       const lines = String(rawText ?? "").replace(/\r\n/g, "\n").split("\n");
       const htmlParts = [];
@@ -430,14 +471,12 @@
           closeLists();
           continue;
         }
-
         const headingMatch = line.match(/^#{1,4}\s+(.+)$/);
         if (headingMatch) {
           closeLists();
           htmlParts.push(`<h4>${inlineFmt(headingMatch[1])}</h4>`);
           continue;
         }
-
         const ulMatch = line.match(/^[-*•]\s+(.+)$/);
         if (ulMatch) {
           if (inOl) { htmlParts.push("</ol>"); inOl = false; }
@@ -445,7 +484,6 @@
           htmlParts.push(`<li>${inlineFmt(ulMatch[1])}</li>`);
           continue;
         }
-
         const olMatch = line.match(/^\d+\.\s+(.+)$/);
         if (olMatch) {
           if (inUl) { htmlParts.push("</ul>"); inUl = false; }
@@ -453,7 +491,6 @@
           htmlParts.push(`<li>${inlineFmt(olMatch[1])}</li>`);
           continue;
         }
-
         closeLists();
         htmlParts.push(`<p>${inlineFmt(line)}</p>`);
       }
@@ -468,6 +505,9 @@
     function safeSetSession(key, val) {
       try { sessionStorage.setItem(key, val); } catch {}
     }
+    function safeDelSession(key) {
+      try { sessionStorage.removeItem(key); } catch {}
+    }
 
     function getErrorLabel(err) {
       if (!err) return "통신이 일시 지연되었습니다.";
@@ -476,7 +516,6 @@
       return "네트워크 연결이 일시 지연되었습니다.";
     }
 
-    // 일반 호출은 Vercel Edge(서울 icn1) 캐시 즉시 활용 + 재시도 시에만 캐시 강제 우회
     async function fetchApiJson(queryString, options = {}, maxRetries = 2, timeoutMs = 9500) {
       let lastErr = null;
       const totalAttempts = Math.max(maxRetries, PROXY_ENDPOINTS.length);
@@ -556,6 +595,31 @@
       lastFailedItem = null;
       retrySpecBtn.style.display = "none";
       addModel(item, { forceBust: true });
+    });
+
+    refreshSpecsBtn.addEventListener("click", async () => {
+      if (!selected.length || loadingSkus.size > 0) return;
+      const snapshot = selected.map(m => ({
+        modelId: m.modelId,
+        sku: m.sku,
+        name: m.name,
+        categoryId: m.categoryId,
+        categoryName: m.categoryName,
+        isDotcomOnly: m.isDotcomOnly,
+        imageUrl: m.imageUrl,
+        urlPath: m.urlPath
+      }));
+
+      snapshot.forEach(m => safeDelSession(`spec_${SPEC_CACHE_VER}_${m.sku}`));
+      selected.length = 0;
+      renderAll();
+
+      for (const item of snapshot) {
+        await addModel(item, { skipSummary: true, forceBust: true });
+      }
+      if (selected.length >= 2) {
+        fetchAiSummary();
+      }
     });
 
     window.retryCurrentSearch = () => {
@@ -656,7 +720,6 @@
       let specs = {};
 
       try {
-        // 1) 세션 스토리지 캐시 확인
         if (!forceBust) {
           const localCached = safeGetSession(sessionKey);
           if (localCached) {
@@ -667,7 +730,6 @@
           }
         }
 
-        // 2) Firebase 캐시 확인 (설정된 경우만)
         if (Object.keys(specs).length === 0 && db && fbOps && !forceBust) {
           try {
             const snap = await fbOps.getDoc(fbOps.doc(db, "lge_specs_cache", fbDocId));
@@ -675,7 +737,6 @@
           } catch {}
         }
 
-        // 3) 프록시 서버 실시간 조회
         if (Object.keys(specs).length === 0) {
           const query = `?action=spec&v=${SPEC_CACHE_VER}&path=${encodeURIComponent(item.urlPath || "")}&modelId=${encodeURIComponent(item.modelId || "")}&categoryId=${encodeURIComponent(item.categoryId || "")}`;
           let data = await fetchApiJson(query, { forceBust }, 2, 14000);
@@ -727,7 +788,6 @@
       }).catch(() => {});
     }
 
-    // text/plain Simple Request 전송으로 사내망 CORS OPTIONS 사전 왕복 제거
     async function fetchAiSummary() {
       if (activeAiCtrl) activeAiCtrl.abort();
 
@@ -818,6 +878,8 @@
     });
 
     function renderAll() {
+      refreshSpecsBtn.style.display = selected.length > 0 ? "inline-block" : "none";
+
       productGrid.innerHTML = selected.map(m => {
         const pdpHref = m.urlPath
           ? `https://www.lge.co.kr${escapeHtml(m.urlPath)}`
@@ -876,7 +938,6 @@
       `;
     }
 
-    // 공유 링크(?q=모델1,모델2) 진입 시 순차 로드 후 AI 요약 1회 실행
     (async () => {
       const q = new URLSearchParams(window.location.search).get("q");
       if (!q) return;
