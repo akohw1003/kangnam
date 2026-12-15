@@ -75,16 +75,19 @@
       margin-bottom: 6px;
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
     }
     .ver-badge {
       font-size: 11px;
       font-weight: 700;
       background: #F1F3F5;
-      color: #666;
-      padding: 2px 7px;
+      color: #555;
+      padding: 2px 8px;
       border-radius: 6px;
     }
+    .ver-badge.ok { background: #E6F4EA; color: #137333; }
+    .ver-badge.warn { background: #FFE8E8; color: #EA1917; }
     .search-desc { font-size: 13px; color: var(--sub); margin-bottom: 14px; }
     .search-input-wrap { position: relative; }
     .search-input {
@@ -345,7 +348,7 @@
     <section class="search-card">
       <div class="search-title">
         <span>🔍 LG전자 제품별 스펙 실시간 비교</span>
-        <span class="ver-badge">v6</span>
+        <span id="verBadge" class="ver-badge">v7</span>
       </div>
       <p class="search-desc">모델명 앞자리(예: 16Z95U, S834, M874, FH25, FQ18, DUE, OLED) 또는 제품명(그램, 워시콤보, 스탠바이미 등)을 검색해 최대 3개까지 담아보세요.</p>
       <div class="search-input-wrap">
@@ -379,9 +382,10 @@
       "https://lge-compare-proxy.vercel.app/api/lge"
     ];
 
-    const SPEC_CACHE_VER = "v6";
+    const SPEC_CACHE_VER = "v7";
+    let serverSynced = true;
 
-    // 이전 버전(v1~v5) 브라우저 세션 캐시 자동 삭제
+    // 이전 버전(v1~v6) 브라우저 세션 캐시 자동 삭제
     (function purgeOldSessionCache() {
       try {
         const keysToRemove = [];
@@ -418,10 +422,28 @@
       }
     })();
 
-    (function warmUpProxy() {
+    // 사내망 예열 + Vercel 프록시(api/lge.js) 최신 버전 배포 완료 여부 자동 검증
+    (async function warmUpAndCheckProxy() {
+      const badge = document.getElementById("verBadge");
       try {
-        fetch(`${PROXY_ENDPOINTS[0]}?action=ping`, { method: "GET", mode: "cors" }).catch(() => {});
-      } catch {}
+        const r = await fetch(`${PROXY_ENDPOINTS[0]}?action=ping&_rt=${Date.now()}`, {
+          method: "GET",
+          mode: "cors",
+          cache: "no-store"
+        });
+        const info = await r.json();
+        if (info && info.ver === SPEC_CACHE_VER) {
+          serverSynced = true;
+          badge.textContent = `${SPEC_CACHE_VER} · 서버 정상`;
+          badge.className = "ver-badge ok";
+        } else {
+          serverSynced = false;
+          badge.textContent = `${SPEC_CACHE_VER} · 서버 구버전(${info?.ver || "미반영"} - api/lge.js 배포 필요)`;
+          badge.className = "ver-badge warn";
+        }
+      } catch {
+        badge.textContent = SPEC_CACHE_VER;
+      }
     })();
 
     const selected = [];
@@ -523,7 +545,7 @@
       for (let attempt = 0; attempt < totalAttempts; attempt++) {
         if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
 
-        const shouldBust = attempt > 0 || Boolean(options.forceBust);
+        const shouldBust = attempt > 0 || Boolean(options.forceBust) || !serverSynced;
         const baseUrl = PROXY_ENDPOINTS[attempt % PROXY_ENDPOINTS.length];
         const bustParam = shouldBust ? `&_rt=${Date.now()}` : "";
         const fullUrl = `${baseUrl}${queryString}${bustParam}`;
@@ -720,7 +742,7 @@
       let specs = {};
 
       try {
-        if (!forceBust) {
+        if (!forceBust && serverSynced) {
           const localCached = safeGetSession(sessionKey);
           if (localCached) {
             try {
@@ -730,7 +752,7 @@
           }
         }
 
-        if (Object.keys(specs).length === 0 && db && fbOps && !forceBust) {
+        if (Object.keys(specs).length === 0 && db && fbOps && !forceBust && serverSynced) {
           try {
             const snap = await fbOps.getDoc(fbOps.doc(db, "lge_specs_cache", fbDocId));
             if (snap.exists()) specs = snap.data().specs || {};
@@ -751,13 +773,16 @@
             throw new Error("EMPTY_SPECS");
           }
 
-          safeSetSession(sessionKey, JSON.stringify(specs));
-          if (db && fbOps) {
-            fbOps.setDoc(fbOps.doc(db, "lge_specs_cache", fbDocId), {
-              ...item,
-              specs,
-              updatedAt: fbOps.serverTimestamp()
-            }).catch(() => {});
+          // 서버가 최신(v7)일 때만 캐시 저장 (배포 중 구버전 응답 오캐싱 차단)
+          if (data.ver === SPEC_CACHE_VER) {
+            safeSetSession(sessionKey, JSON.stringify(specs));
+            if (db && fbOps) {
+              fbOps.setDoc(fbOps.doc(db, "lge_specs_cache", fbDocId), {
+                ...item,
+                specs,
+                updatedAt: fbOps.serverTimestamp()
+              }).catch(() => {});
+            }
           }
         }
 
